@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#bca6ed">
+<title>采耳时光 · 3D 闯关版</title>
+<meta name="description" content="在三维耳道里完成十二关采耳挑战。从轻柔吸取到重度堵塞，练习控力、守住舒适度，收集 36 颗星。">
+<link rel="icon" type="image/svg+xml" href="./mark.svg">
+<link rel="stylesheet" href="./game.css">
+<link rel="stylesheet" href="./clinic.css">
+<link rel="stylesheet" href="./challenge.css">
+<link rel="stylesheet" href="./campaign.css">
+<link rel="modulepreload" href="./three.js">
+<link rel="preload" href="./dreamer.webp" as="image">
+<link rel="preload" href="./canal1.webp" as="image">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+<defs>
+<symbol id="note" viewBox="0 0 24 24"><path d="M8 17V6l12-3v11"/><path d="M8 6v4l12-3V3Z" fill="currentColor" stroke-width=".5"/><ellipse cx="5.1" cy="17.9" rx="3.7" ry="3" transform="rotate(-20 5 18)" fill="currentColor" stroke="none"/><ellipse cx="17" cy="14.8" rx="3.75" ry="3" fill="currentColor" stroke="none" transform="rotate(-20 17 15)"/></symbol>
+<symbol id="silent" viewBox="0 0 24 24"><path d="M11 5.3 20 3v10M8 11v6m-5-14 18 18"/><ellipse cx="5" cy="18" rx="3.6" ry="3" fill="currentColor" stroke="none"/></symbol>
+<symbol id="grid" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><rect x="2" y="2" width="8.6" height="8.6" rx="2.7"/><rect x="13.4" y="2" width="8.6" height="8.6" rx="2.7"/><rect x="2" y="13.4" width="8.6" height="8.6" rx="2.7"/><rect x="13.4" y="13.4" width="8.6" height="8.6" rx="2.7"/></g></symbol>
+<symbol id="pencil" viewBox="0 0 24 24"><path d="M3 7h7m6 0h5M3 17h2m6 0h10"/><circle cx="13" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></symbol>
+<symbol id="sound" viewBox="0 0 24 24"><path d="M11.4 4.6a.9.9 0 0 0-1.5-.7l-5 4.3H3.3c-1.2 0-1.6.6-1.6 1.6v4.4c0 1 .4 1.6 1.6 1.6h1.6l5 4.3a.9.9 0 0 0 1.5-.7Z" fill="currentColor" stroke-width="1.1"/><path d="M15.4 8.2a5.7 5.7 0 0 1 0 7.6M18.5 5a10 10 0 0 1 0 14"/></symbol>
+<symbol id="mute" viewBox="0 0 24 24"><path d="M11.4 4.6a.9.9 0 0 0-1.5-.7l-5 4.3H3.3c-1.2 0-1.6.6-1.6 1.6v4.4c0 1 .4 1.6 1.6 1.6h1.6l5 4.3a.9.9 0 0 0 1.5-.7Z" fill="currentColor" stroke-width="1.1"/><path d="m16 9 6 6m0-6-6 6"/></symbol>
+<symbol id="redo" viewBox="0 0 24 24"><path d="M4.5 9A8.3 8.3 0 1 1 5 16.6M3.5 3.9V10H10" stroke-width="2.7"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path d="M6 5.3c0-1.6 1-2 2.2-1.4l11.5 6.8c1 .6 1 2 0 2.6L8.2 20C7 20.7 6 20.3 6 19Z" fill="currentColor"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4.5"/></symbol>
+<symbol id="help" viewBox="0 0 24 24"><path d="M5.7 8A6.1 5.6 0 0 1 12 2.9c3.7 0 6.1 2 6.1 5.3 0 4.5-6.1 4.2-6.1 7.5" stroke-width="3.4"/><circle cx="12" cy="20.5" r="1.9" fill="currentColor" stroke="none"/></symbol>
+<symbol id="cross" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+<symbol id="spark" viewBox="0 0 32 32"><path fill="currentColor" d="M14 2Q16-2 18 2C20 11 22 12 30 14Q34 16 30 18C22 20 20 21 18 30Q16 34 14 30C12 21 10 20 2 18Q-2 16 2 14C10 12 12 11 14 2"/></symbol>
+<symbol id="pointer" viewBox="0 0 32 32"><path d="M4 13a8.3 8.3 0 1 1 15.8-5M26 14c3.8 2 2 8-1 13l-1 2H13l-7-8c-1.9-2.6 1.4-5.3 4.6-2.2V10c0-2.7 4.4-2.7 4.4 0v5c.3-3.8 4.1-3.2 4.3-.6 1.5-2.4 3.7-1.7 4.1.6q1.2-1.5 2.6-1Z"/></symbol>
+<symbol id="aim" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.4"/><circle cx="12" cy="12" r="2.4" stroke="none" fill="currentColor"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v2"/></symbol>
+<symbol id="ok" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6" stroke-width="3.5"/></symbol>
+<symbol id="orbit" viewBox="0 0 24 24"><path d="M8 8C4.2 8.6 2 10.1 2 12c0 2.5 4.48 4.5 10 4.5s10-2 10-4.5c0-1.9-2.2-3.4-6-4"/><path d="M8 4h8M5 1.5 2 4l3 2.5M19 1.5 22 4l-3 2.5M12 10v10m-2-2 2 3 2-3" stroke-width="1.75"/></symbol>
+<linearGradient id="pink" x2="0" y2="1"><stop stop-color="#ff9bae"/><stop offset="1" stop-color="#ff587d"/></linearGradient>
+<linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff38d"/><stop offset="1" stop-color="#ffb434"/></linearGradient>
+<symbol id="heart" viewBox="0 0 32 32"><path fill="url(#pink)" stroke="#e24c81" stroke-width="1.6" d="M16 28C13 26 2 19 2 11C2 3 11 1 16 8C21 1 30 3 30 11C30 19 19 26 16 28Z"/><path d="M6.6 11Q7 8 10 8" stroke="#ffefe8"/></symbol>
+<symbol id="coin" viewBox="0 0 32 32"><circle cx="16" cy="17.5" r="14" fill="#ee9140" stroke="none"/><circle cx="16" cy="15" r="13.5" fill="url(#gold)" stroke="#ffbf3e"/><path d="m16 5 3 6 6 1-4.6 4.8.9 6.7-5.3-3.2-5.6 3.2 1-6.7L7 12l6-1Z" fill="#fff7bd" stroke="#ef9729" stroke-width="1.2"/></symbol>
+<symbol id="bag" viewBox="0 0 24 24"><path d="M4 8h16l1 11q0 2-2 2H5q-2 0-2-2Z"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/><path d="M9 14q3 4 6 0"/></symbol>
+<symbol id="clock" viewBox="0 0 32 32"><path d="M7 3h18v4q0 5-7 9 7 4 7 9v4H7v-4q0-5 7-9-7-4-7-9Z" fill="#dbeafe" stroke="#9067cf"/><path d="M10 10h12l-6 5Zm6 8 7 8H9Z" fill="#f9b84e" stroke="none"/><path d="M5 3h22M5 29h22" stroke="#8252bf" stroke-width="4"/></symbol>
+<symbol id="puff" viewBox="0 0 32 32"><path fill="#dfd4ff" stroke="#9b7ad9" d="M9 25c-10 0-10-13-2-13 1-10 16-12 18 0 8 0 9 13-1 13Z"/><path d="M11 17h.5M21 17h.5M14 19q2 2 4 0" stroke="#8460b9"/></symbol>
+<symbol id="swap" viewBox="0 0 24 24"><path d="m8 4-4 4 4 4M4 8h15M16 12l4 4-4 4M20 16H5"/></symbol>
+</defs></svg>
+<main id="game">
+ <div class="sky" aria-hidden="true"><div id="dust"></div><div class="clouds"></div><div class="pillow"></div></div>
+ <div id="portrait" aria-hidden="true">
+  <img class="sleeper" src="./dreamer.webp" alt=""><img class="sleeper silver" src="./dreamer.webp" alt=""><div class="glasses"></div>
+  <div class="hairclip"><svg><use href="#spark"/></svg></div><i class="tear"></i><img id="outerEar" src="./canal1.webp" alt="">
+  <div id="sleep"><i>Z</i><i>z</i><i>z</i></div>
+  <div class="pin"></div>
+ </div>
+ <div id="lens">
+  <div id="stage"><canvas id="scene" aria-label="3D 耳道，拖动空白处转动视角，按提示逐段清洁"></canvas><canvas id="effects"></canvas></div><div id="float" role="status" aria-live="polite"></div>
+ </div>
+ <div id="layerFlag" hidden aria-live="polite"><svg viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5z" fill="currentColor"/><path d="m2 12 10 5 10-5m-20 5 10 5 10-5"/></svg><span></span></div>
+ <div id="danger" hidden role="alert"><b></b><div><i></i></div></div>
+ <div id="timing" hidden role="status"><b>绿区松手</b><div><i></i><strong></strong></div></div>
+ <div id="rail">
+  <div id="zones" role="group" aria-label="耳道深度"><button aria-pressed="true" data-state="open"><i><span>1</span><svg class="locked"><use href="#lock"/></svg><svg class="clean"><use href="#ok"/></svg></i><b>入口</b><small>0 / 3</small></button><button aria-pressed="false" data-state="locked"><i><span>2</span><svg class="locked"><use href="#lock"/></svg><svg class="clean"><use href="#ok"/></svg></i><b>中段</b><small>0 / 3</small></button><button aria-pressed="false" data-state="locked"><i><span>3</span><svg class="locked"><use href="#lock"/></svg><svg class="clean"><use href="#ok"/></svg></i><b>深处</b><small>0 / 3</small></button></div>
+  <div id="goalPanel" hidden><b>本关目标</b><span id="goalComfort"></span><span id="goalCombo"></span></div>
+  <div id="turn"><svg><use href="#orbit"/></svg>拖动空白处转动视角</div>
+ </div>
+ <button id="recenter" class="soft" aria-label="视角归位" title="视角归位" hidden><svg><use href="#aim"/></svg></button>
+ <header>
+  <h1 aria-label="采耳时光"><img src="./mark.svg" alt=""/><span data-logo="采耳时光">采耳时光</span></h1>
+  <div id="meters" class="soft"><div id="progress" role="progressbar" aria-label="清洁度" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+   <div class="twinkles"><svg><use href="#spark"/></svg><svg><use href="#spark"/></svg><svg><use href="#spark"/></svg></div>
+   <b>清洁度</b><div class="track"><div id="fill"></div></div><strong id="percent">0%</strong>
+  </div>
+  <div id="comfort" role="meter" aria-label="舒适度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="72">
+    <svg><use href="#heart"/></svg><b>舒适度</b><div class="track"><div id="happy"></div><i></i></div><strong>72</strong>
+   </div></div>
+  <nav>
+   <button id="music" class="soft round" aria-pressed="true" aria-label="关闭背景音乐" title="关闭背景音乐"><svg><use href="#note"/></svg></button>
+   <button id="audio" class="soft round" aria-pressed="true" aria-label="关闭音效" title="关闭音效"><svg><use href="#sound"/></svg></button>
+   <button id="replay" class="soft round" aria-label="重新开始" title="重新开始"><svg><use href="#redo"/></svg></button>
+   <button id="how" class="soft round" aria-label="玩法说明" title="玩法说明"><svg><use href="#help"/></svg></button>
+  </nav>
+ </header>
+ <div id="guestArea">
+  <button class="soft" id="guest" aria-haspopup="dialog" title="选择就诊人">
+   <i class="avatar"></i><span><b id="who"></b><small id="mood"></small><small id="mobileGoal" hidden></small></span><svg><use href="#swap"/></svg>
+  </button>
+  <button id="calm" class="soft" hidden><svg><use href="#heart"/></svg><span>安抚 +8</span></button>
+ </div>
+ <button id="store" class="soft" aria-haspopup="dialog" title="道具商店"><svg><use href="#coin"/></svg><b id="money">120</b><span><svg><use href="#bag"/></svg>商店</span></button>
+ <div id="combo" hidden></div>
+ <div id="tip"><svg><use href="#pointer"/></svg><span>按住耳垢，向外拖动</span></div>
+ <div id="dock" role="group" aria-label="选择工具">
+  <button class="tool" aria-pressed="true" data-idx="0"><img src="./i0.webp" draggable="false" alt="">小镊子</button>
+  <button class="tool" aria-pressed="false" data-idx="1"><img src="./i1.webp" draggable="false" alt="">挖耳勺</button>
+  <button class="tool" aria-pressed="false" data-idx="2"><img src="./i2.webp" draggable="false" alt="">小吸管</button>
+ </div>
+ <button id="choose" class="soft" title="切换场景" aria-haspopup="dialog"><i><svg><use href="#grid"/></svg></i><span>混合清洁</span></button>
+ <button id="auto" class="soft" aria-pressed="false"><i><svg><use href="#play"/></svg></i><span>自动采耳</span></button>
+ <div id="status" class="sr" role="status" aria-live="polite"></div>
+ <div id="loading"><img src="./mark.svg" alt=""/>正在准备工具…</div>
+ <audio id="track" src="./evening.mp3" preload="none" loop playsinline></audio>
+ <dialog id="picker" aria-labelledby="pickTitle">
+  <button class="close" aria-label="关闭"><svg><use href="#cross"/></svg></button>
+  <h2 id="pickTitle">关卡地图</h2>
+  <div class="seg" role="group" aria-label="模式">
+   <button id="campaign" aria-pressed="true">闯关模式</button><button id="fixed" aria-pressed="false">主题练习</button>
+   <button id="free" aria-pressed="false"><svg><use href="#pencil"/></svg>自由组合</button>
+  </div>
+  <div id="route" hidden>
+   <div id="trail"><span id="trailTitle"></span><div><i id="trailFill"></i></div><b id="trailStars"></b></div>
+   <div id="chapterTabs" role="group" aria-label="章节"></div>
+   <div id="stops" role="group" aria-label="关卡"></div>
+   <div class="mission"><b id="levelTask"></b><p id="levelStory"></p><small id="levelBest"></small></div>
+  </div>
+  <div class="choices" id="presets"></div>
+  <div id="customize" hidden>
+   <h3>耳道形态</h3>
+   <div id="canals"></div>
+   <h3>清洁对象 <small>可多选</small><button id="checkAll">全选</button></h3>
+   <div class="choices" id="materials"></div>
+  </div>
+  <p id="caseNote"></p>
+  <button id="begin" class="cta">开始这一局</button>
+ </dialog>
+ <dialog id="instructions">
+  <button class="close" aria-label="关闭"><svg><use href="#cross"/></svg></button>
+  <h2>怎么玩？</h2>
+  <div id="moves"></div>
+  <p class="howto">闯关共 4 章 12 关。亲手清完全部目标，达到本关舒适度与连击要求即可解锁下一关。自动示范不计通关。主题练习和自由组合不限关卡。</p>
+  <details><summary>星级、存档与重玩</summary><p>通关得一星，达到客人期待再得一星。达到地图标注的连击次数且零失误，可拿满三星。首次通关有额外星币。进度保存在当前浏览器，重玩只保留最高星级。</p></details>
+  <p class="howto">重度堵塞要先清外层，再用耳勺晃松硬芯，换镊子按住，指针进入绿区时松手。清掉硬芯，才能看见后层。</p>
+  <details open><summary>控力、工具负荷和晃头</summary>
+   <p>遇到「控力」就按住目标中心，等指针进入绿区再松手。过早、过晚或手滑都会弄疼客人。普通硬块可以分段慢吸，硬芯吸不动。</p>
+   <p>工具下方的负荷条会随使用时间和次数增加。变橙就换工具或停手休息，满格会重扣舒适度。</p>
+   <p>晃头预警出现时立即松手，等镜头稳定再继续。轻碰耳壁会扣分，擦伤一次赔付最多 45 枚星币，两次会停业。拖空白转动视角不计碰壁。</p>
+  </details>
+  <details><summary>诊费、安抚与停业规则</summary>
+   <p>每段可安抚一次，恢复最多 8 点。客人紧张时会动，安抚可以暂时稳住视角。轻点试探和转动视角不扣分。</p>
+   <p>达到期待可获全额基础诊费，超过有小费，低于则打折。舒适度至少 65 时，连续完美和用齐三种工具另有奖金。自动清洁的部分不计诊费。</p>
+   <p>舒适度降至 20 或以下需赔付最多 180 枚星币，并停业 30 秒。结算前可以用沙漏撤回本局，保留开局时的装备和布局。</p>
+  </details>
+  <p class="howto">拖动空白处查看侧壁，点准星归位。清完一段自动前进，点已清洁的区域可回看。选择「自动采耳」即可观看。</p>
+  <label class="options">轻点辅助<input type="checkbox" id="assist" role="switch"></label>
+  <p class="fine">仅辅助普通操作。控力仍需手动，辅助不计完美连击。</p>
+  <label class="options" for="volume">音乐音量<input id="volume" type="range" min="1" max="100" value="22"><output id="musicValue">22%</output></label>
+  <small>仅供游戏娱乐，切勿模仿或自行处理耳道炎症。</small>
+  <button class="cta">知道了</button>
+ </dialog>
+ <dialog id="guests" aria-labelledby="guestTitle">
+  <button class="close" aria-label="关闭"><svg><use href="#cross"/></svg></button>
+  <h2 id="guestTitle">选择就诊人</h2>
+  <div id="clients"></div><small id="patientNote"></small>
+ </dialog>
+ <dialog id="shop" aria-labelledby="shopTitle">
+  <button class="close" aria-label="关闭"><svg><use href="#cross"/></svg></button>
+  <h2 id="shopTitle">道具商店</h2>
+  <div class="funds"><svg><use href="#coin"/></svg><b></b> 星币</div>
+  <div id="stock"></div>
+  <small id="storeNote" role="status"></small><p id="records"></p>
+  <button class="cta" id="shopBack">继续接诊</button>
+ </dialog>
+ <dialog id="win" aria-labelledby="outcome">
+  <div class="prize"><i class="avatar"></i></div>
+  <h2 id="outcome"></h2><div id="stars"></div>
+  <p id="result"></p>
+  <p id="verdict" hidden></p>
+  <div id="bill"></div><p id="shutdown"></p>
+  <button id="rewind"><svg><use href="#clock"/></svg><span></span></button>
+  <button class="cta" id="again">接待下一位</button>
+  <div class="links"><button class="quiet" id="admire">回看耳道</button><button class="quiet" id="cashShop">逛商店</button><button class="quiet" id="pickAgain">换个场景</button></div>
+ </dialog>
+ <dialog id="demo">
+  <h2>观看本关示范？</h2><p>自动演示会接手本局，不计闯关成绩。看完可以重试。</p>
+  <button id="showDemo" class="cta">开始示范</button>
+  <button class="quiet close">继续手动挑战</button>
+ </dialog>
+ <dialog id="reset">
+  <h2>重新开始？</h2><p>将放弃本局进度和诊费，已获得的星级与装备会保留。</p>
+  <button class="cta" id="confirm">重新开始</button>
+  <button class="quiet close">继续这一局</button>
+ </dialog>
+</main>
+<script type="module" src="./game.js"></script>
+</body>
+</html>
