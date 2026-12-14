@@ -7,10 +7,31 @@
 <title>采耳时光 · 3D 闯关版</title>
 <meta name="description" content="在三维耳道里完成二十关采耳挑战。从三种工具到完整剥离，练习控力、守住舒适度，收集 60 颗星。">
 <link rel="icon" type="image/svg+xml" href="./mark.svg">
-<link rel="stylesheet" href="./game.css">
-<link rel="stylesheet" href="./clinic.css">
-<link rel="stylesheet" href="./challenge.css">
-<link rel="stylesheet" href="./campaign.css">
+<link rel="stylesheet" href="./game.css?v=7">
+<link rel="stylesheet" href="./clinic.css?v=7">
+<link rel="stylesheet" href="./challenge.css?v=7">
+<link rel="stylesheet" href="./campaign.css?v=7">
+<script type="importmap">
+{
+  "imports": {
+    "./audio.js": "./audio.js?v=7",
+    "./campaign.js": "./campaign.js?v=7",
+    "./canal.js": "./canal.js?v=7",
+    "./carve.js": "./carve.js?v=7",
+    "./cases.js": "./cases.js?v=7",
+    "./challenge.js": "./challenge.js?v=7",
+    "./clinic-ui.js": "./clinic-ui.js?v=7",
+    "./clinic.js": "./clinic.js?v=7",
+    "./depth.js": "./depth.js?v=7",
+    "./map.js": "./map.js?v=7",
+    "./materials.js": "./materials.js?v=7",
+    "./menu.js": "./menu.js?v=7",
+    "./models.js": "./models.js?v=7",
+    "./software.js": "./software.js?v=7",
+    "./world.js": "./world.js?v=7"
+  }
+}
+</script>
 <link rel="modulepreload" href="./three.js">
 <link rel="preload" href="./dreamer.webp" as="image">
 <link rel="preload" href="./canal1.webp" as="image">
@@ -188,6 +209,6 @@
   <button class="quiet close">继续这一局</button>
  </dialog>
 </main>
-<script type="module" src="./game.js"></script>
+<script type="module" src="./game.js?v=7"></script>
 </body>
 </html>

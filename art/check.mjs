@@ -4,7 +4,15 @@ import {raster} from '../dist/raster.js';
 import {readFileSync,existsSync} from 'node:fs';
 const doc=readFileSync('dist/index.html','utf8');
 assert(doc.includes('id="scene"'));assert(!doc.includes('<iframe'));
-for(const [,file] of doc.matchAll(/(?:src|href)="\.\/([^"]+)"/g))assert(existsSync('dist/'+file),file);
+for(const [,file] of doc.matchAll(/(?:src|href)="\.\/([^"]+)"/g))assert(existsSync('dist/'+file.split('?')[0]),file);
+const map=JSON.parse(doc.match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]).imports;
+for(const [path,url] of Object.entries(map)){
+ assert.equal(url,path+'?v=7');assert(existsSync('dist/'+path));
+}
+for(const file of ['./game.js',...Object.keys(map)]){
+ const src=readFileSync('dist/'+file,'utf8');
+ for(const [,name] of src.matchAll(/from ['"](\.\/[^'"]+)['"]/g))assert(name==='./three.js'||map[name],name);
+}
 for(let i=0;i<3;i++){
  const t=buildTool(i);
  if(!i)t.userData.close(1);

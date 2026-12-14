@@ -1,4 +1,4 @@
-@font-face{font-family:Dream;src:url('./dream.woff') format('woff');font-weight:500 1000;font-display:swap}
+@font-face{font-family:Dream;src:url('./dream.woff?v=7') format('woff');font-weight:500 1000;font-display:swap}
 :root{font-family:"Arial Rounded MT Bold",Nunito,"Trebuchet MS",Dream,"PingFang SC",sans-serif;color:#594279;font-weight:700;--ink:#684696;--pad:clamp(20px,3vw,60px);--top:max(env(safe-area-inset-top),clamp(20px,3.5vh,45px));--bt:max(env(safe-area-inset-bottom),clamp(22px,3.65vh,48px));--size:clamp(86px,12.2vh,130px);--x:50%;--y:50%;--s:1}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body,h1,h2,p{margin:0}
