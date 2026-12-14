@@ -1,6 +1,7 @@
 import {drape,wall,axis} from './depth.js';
 import * as T from './three.js';
 import {coloredMesh,palette} from './models.js';
+import {anchors} from './carve.js';
 import {random} from './cases.js';
 const {sin,cos,exp,PI,sqrt,max,min,abs,hypot}=Math,TAU=PI*2;
 const sat=t=>min(1,max(0,t));
@@ -171,6 +172,7 @@ function compacted(p){
    }
   }
  }
+ anchors(p,xyz,n);
  const geo=new T.BufferGeometry();
  geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));geo.setIndex(tri);geo.computeVertexNormals();
  const normal=geo.attributes.normal;
@@ -179,7 +181,17 @@ function compacted(p){
   const x=normal.getX(j),y=normal.getY(j),z=normal.getZ(j);
   const lit=dot(x,y,z,-.45,.51,.72);
   const glint=dot(x,y,z,-.24,.37,.897)**43;
-  const col=palette(wax,sat(tone[j]+.39*lit));
+  const col=palette(p.honey?tint.amber:wax,sat(tone[j]+.39*lit));
+  for(const {point} of p.anchors){
+   const dx=xyz[3*j]-point.x,dy=xyz[3*j+1]-point.y;
+   const d=hypot(dx,dy,.7*(xyz[3*j+2]-point.z));
+   if(d<12){
+    const w=sat((12-d)*.31);
+    const stripe=[255,207+40*cos(d*.66),102+60*cos(d*.66)];
+    for(let k=0;k<3;k++)col[k]+=(stripe[k]-col[k])*w;
+    xyz[3*j+2]+=w*3.5;
+   }
+  }
   color.push(...col.map((v,k)=>v+glint*(43-k*5)));
  }
  geo.dispose();g.add(coloredMesh(xyz,tri,color));return g;

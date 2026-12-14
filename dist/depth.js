@@ -73,10 +73,10 @@ function exposed(c,eye,pos){
 }
 // A cross-section-spanning plug and two physically separated groups at
 // each bend. Front deposits brace the core. Only its removal opens the back.
-function packed(c,round){
+function packed(c,round,level){
  const rng=random(392072+round*83611),list=[],cam=camera();
  const fronts=[['amber','flake','wet','grit'],['lint','flake','amber','wet','grit'],['flake','amber','wet','lint','grit','amber']];
- const tails=[['lint','grit'],['wet','amber'],['plug','flake']];
+ const tails=[['lint',level?.id===0?'plug':'grit'],['wet','amber'],['plug','flake']];
  for(let zone=0;zone<3;zone++){
   const offset=zone*STEP;
   moveCamera(cam,c,offset);
@@ -134,7 +134,7 @@ function packed(c,round){
 export function distribution(id,round=0,custom=null,levelId=-1){
  const level=levels[levelId];
  const spec=custom||cases[id],c=spec.canal;
- if(!custom&&id===PACKED)return applyLevel(markChallenges(packed(c,round)),level);
+ if(!custom&&id===PACKED)return applyLevel(markChallenges(packed(c,round,level)),level);
  const rng=random(786453+c*1823+round*14957+id*1675),rand=()=>rng()-.5;
  const many=!level&&spec.types.length===1&&spec.types[0]==='flake',n=many?4:3;
  const shuffle=a=>{
@@ -163,13 +163,15 @@ export function distribution(id,round=0,custom=null,levelId=-1){
    const primary=i===0,tail=i%2===1,flow=tail?dir:-dir;
    const parent=patch[i===3?1:0];
    const lobe=primary?source:parent.polar+flow*(parent.rx+w*.75)/parent.radius;
-   const size=mass*(primary?1.04:tail?.72:.83)*(.91+.18*rng())*(many?.89:1);
-   const aspect=.78+.47*rng();
+   const theme=level?.mode;
+   const scale=({micro:.64,elastic:primary?1.27:1,knots:1.14,stack:1.17,brittle:primary?1.28:.82,sand:.86,roll:.82,narrow:.87})[theme]??1;
+   const size=scale*mass*(primary?1.04:tail?.72:.83)*(.91+.18*rng())*(many?.89:1);
+   const aspect=theme==='roll'&&kind==='amber'?.9:theme==='knots'?1.39:level?.id>0?.67+.77*rng():.78+.47*rng();
    let best,merit=-Infinity;
    for(let j=0;j<64;j++){
     const angleRange=primary?.58:j<38?.58:2.65;
     const a=lobe+rand()*angleRange;
-    const z=limit(primary?195+rand()*36:(parent.s-offset)+slope*(a-parent.polar)*44+rand()*78,171,248);
+    const z=theme==='blind'&&tail?243:limit(primary?195+rand()*36:(parent.s-offset)+slope*(a-parent.polar)*44+rand()*78,171,248);
     const s=z+offset,root=wall(c,s,a),radial=root.clone().sub(axis(c,s)),radius=radial.length();
     radial.normalize();
     const recess=pocket(c,s,a,radius);
@@ -195,7 +197,7 @@ export function distribution(id,round=0,custom=null,levelId=-1){
     const p=project({zone,s,canal:c,polar:a,angle,root,center,rotation,kind,rx,ry,big,idx,priority:idx,
      gone:false,loose:false,seed,depth,radius,tilt,flow:-cos(angle),recess,remaining:1},cam);
     const d=hypot(p.x,p.y);
-    let score=.87*recess-weight[kind]*sin(angle)+.21*rng()-Math.abs(a-lobe)*1.75-
+    let score=(theme==='blind'&&tail?.10*d:0)+.87*recess-weight[kind]*sin(angle)+.21*rng()-Math.abs(a-lobe)*1.75-
      .012*Math.abs(z-(primary?193:212))-max(0,d-148)*.13-36*max(0,.953-clearance);
     for(const q of patch){
      const ds=hypot(q.x-p.x,q.y-p.y);

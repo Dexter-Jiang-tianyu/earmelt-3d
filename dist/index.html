@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#bca6ed">
 <title>采耳时光 · 3D 闯关版</title>
-<meta name="description" content="在三维耳道里完成十二关采耳挑战。从轻柔吸取到重度堵塞，练习控力、守住舒适度，收集 36 颗星。">
+<meta name="description" content="在三维耳道里完成二十关采耳挑战。从三种工具到完整剥离，练习控力、守住舒适度，收集 60 颗星。">
 <link rel="icon" type="image/svg+xml" href="./mark.svg">
 <link rel="stylesheet" href="./game.css">
 <link rel="stylesheet" href="./clinic.css">
@@ -53,7 +53,7 @@
   <div class="pin"></div>
  </div>
  <div id="lens">
-  <div id="stage"><canvas id="scene" aria-label="3D 耳道，拖动空白处转动视角，按提示逐段清洁"></canvas><canvas id="effects"></canvas></div><div id="float" role="status" aria-live="polite"></div>
+  <div id="stage"><canvas id="scene" aria-label="3D 耳道，拖动空白处转动视角，逐段清洁"></canvas><canvas id="effects"></canvas></div><div id="float" role="status" aria-live="polite"></div>
  </div>
  <div id="layerFlag" hidden aria-live="polite"><svg viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5z" fill="currentColor"/><path d="m2 12 10 5 10-5m-20 5 10 5 10-5"/></svg><span></span></div>
  <div id="danger" hidden role="alert"><b></b><div><i></i></div></div>
@@ -74,7 +74,7 @@
     <svg><use href="#heart"/></svg><b>舒适度</b><div class="track"><div id="happy"></div><i></i></div><strong>72</strong>
    </div></div>
   <nav>
-   <button id="music" class="soft round" aria-pressed="true" aria-label="关闭背景音乐" title="关闭背景音乐"><svg><use href="#note"/></svg></button>
+   <button id="music" class="soft round" aria-pressed="true" aria-label="音乐与音效" title="音乐与音效"><svg><use href="#note"/></svg></button>
    <button id="audio" class="soft round" aria-pressed="true" aria-label="关闭音效" title="关闭音效"><svg><use href="#sound"/></svg></button>
    <button id="replay" class="soft round" aria-label="重新开始" title="重新开始"><svg><use href="#redo"/></svg></button>
    <button id="how" class="soft round" aria-label="玩法说明" title="玩法说明"><svg><use href="#help"/></svg></button>
@@ -88,17 +88,17 @@
  </div>
  <button id="store" class="soft" aria-haspopup="dialog" title="道具商店"><svg><use href="#coin"/></svg><b id="money">120</b><span><svg><use href="#bag"/></svg>商店</span></button>
  <div id="combo" hidden></div>
- <div id="tip"><svg><use href="#pointer"/></svg><span>按住耳垢，向外拖动</span></div>
+ <div id="tip" aria-hidden="true"><svg><use href="#pointer"/></svg><span></span></div>
  <div id="dock" role="group" aria-label="选择工具">
-  <button class="tool" aria-pressed="true" data-idx="0"><img src="./i0.webp" draggable="false" alt="">小镊子</button>
-  <button class="tool" aria-pressed="false" data-idx="1"><img src="./i1.webp" draggable="false" alt="">挖耳勺</button>
-  <button class="tool" aria-pressed="false" data-idx="2"><img src="./i2.webp" draggable="false" alt="">小吸管</button>
+  <button class="tool" aria-pressed="true" data-idx="0"><img src="./i0.webp" draggable="false" alt=""><span>小镊子</span></button>
+  <button class="tool" aria-pressed="false" data-idx="1"><img src="./i1.webp" draggable="false" alt=""><span>挖耳勺</span></button>
+  <button class="tool" aria-pressed="false" data-idx="2"><img src="./i2.webp" draggable="false" alt=""><span>小吸管</span></button>
  </div>
  <button id="choose" class="soft" title="切换场景" aria-haspopup="dialog"><i><svg><use href="#grid"/></svg></i><span>混合清洁</span></button>
  <button id="auto" class="soft" aria-pressed="false"><i><svg><use href="#play"/></svg></i><span>自动采耳</span></button>
  <div id="status" class="sr" role="status" aria-live="polite"></div>
  <div id="loading"><img src="./mark.svg" alt=""/>正在准备工具…</div>
- <audio id="track" src="./evening.mp3" preload="none" loop playsinline></audio>
+ <audio id="track" src="./soda.mp3" preload="none" playsinline></audio>
  <dialog id="picker" aria-labelledby="pickTitle">
   <button class="close" aria-label="关闭"><svg><use href="#cross"/></svg></button>
   <h2 id="pickTitle">关卡地图</h2>
@@ -126,11 +126,11 @@
   <button class="close" aria-label="关闭"><svg><use href="#cross"/></svg></button>
   <h2>怎么玩？</h2>
   <div id="moves"></div>
-  <p class="howto">闯关共 4 章 12 关。亲手清完全部目标，达到本关舒适度与连击要求即可解锁下一关。自动示范不计通关。主题练习和自由组合不限关卡。</p>
+  <p class="howto">闯关共 4 章 20 关。亲手清完全部目标，达到本关舒适度与连击要求即可解锁下一关。自动示范不计通关。主题练习和自由组合不限关卡。</p>
   <details><summary>星级、存档与重玩</summary><p>通关得一星，达到客人期待再得一星。达到地图标注的连击次数且零失误，可拿满三星。首次通关有额外星币。进度保存在当前浏览器，重玩只保留最高星级。</p></details>
-  <p class="howto">重度堵塞要先清外层，再用耳勺晃松硬芯，换镊子按住，指针进入绿区时松手。清掉硬芯，才能看见后层。</p>
+  <p class="howto">巨型硬芯可以从落点向上挖，或用镊子反复拉下碎块。也可用勺向上刮开每一道金色接缝，最后换镊子控力取出。完整剥离每块另奖 55 星币。</p>
   <details open><summary>控力、工具负荷和晃头</summary>
-   <p>遇到「控力」就按住目标中心，等指针进入绿区再松手。过早、过晚或手滑都会弄疼客人。普通硬块可以分段慢吸，硬芯吸不动。</p>
+   <p>出现力度条就按住目标中心，等指针进入绿区再松手。过早、过晚或手滑都会弄疼客人。普通硬块可以分段慢吸，硬芯吸不动。</p>
    <p>工具下方的负荷条会随使用时间和次数增加。变橙就换工具或停手休息，满格会重扣舒适度。</p>
    <p>晃头预警出现时立即松手，等镜头稳定再继续。轻碰耳壁会扣分，擦伤一次赔付最多 45 枚星币，两次会停业。拖空白转动视角不计碰壁。</p>
   </details>
@@ -139,12 +139,20 @@
    <p>达到期待可获全额基础诊费，超过有小费，低于则打折。舒适度至少 65 时，连续完美和用齐三种工具另有奖金。自动清洁的部分不计诊费。</p>
    <p>舒适度降至 20 或以下需赔付最多 180 枚星币，并停业 30 秒。结算前可以用沙漏撤回本局，保留开局时的装备和布局。</p>
   </details>
-  <p class="howto">拖动空白处查看侧壁，点准星归位。清完一段自动前进，点已清洁的区域可回看。选择「自动采耳」即可观看。</p>
+  <p class="howto">拖动空白处查看侧壁，点准星归位。清完一段自动前进，点已清洁的区域可回看。第一关和练习模式可观看示范。</p>
   <label class="options">轻点辅助<input type="checkbox" id="assist" role="switch"></label>
-  <p class="fine">仅辅助普通操作。控力仍需手动，辅助不计完美连击。</p>
-  <label class="options" for="volume">音乐音量<input id="volume" type="range" min="1" max="100" value="22"><output id="musicValue">22%</output></label>
+  <p class="fine">教学与自由练习可辅助普通操作。控力仍需手动，辅助不计完美连击。</p>
   <small>仅供游戏娱乐，切勿模仿或自行处理耳道炎症。</small>
   <button class="cta">知道了</button>
+ </dialog>
+ <dialog id="soundDesk" aria-labelledby="soundTitle">
+  <button class="close" aria-label="关闭"><svg><use href="#cross"/></svg></button>
+  <h2 id="soundTitle">随身听</h2>
+  <div id="songs"></div>
+  <div id="playback"><button id="mixMode">随机播放</button><button id="skipSong">下一首</button><button id="asmr">纯 ASMR</button></div>
+  <label class="options" for="volume">音乐音量<input id="volume" type="range" min="1" max="100" value="22"><output id="musicValue">22%</output></label>
+  <label class="options" for="fxLevel">音效音量<input id="fxLevel" type="range" min="0" max="100" value="56"><output id="fxValue">56%</output></label>
+  <button class="cta">返回游戏</button>
  </dialog>
  <dialog id="guests" aria-labelledby="guestTitle">
   <button class="close" aria-label="关闭"><svg><use href="#cross"/></svg></button>

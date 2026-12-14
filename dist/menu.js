@@ -8,7 +8,7 @@ const previews=[['wet','amber','flake'],['flake'],['wet'],['amber'],['plug'],['g
 const thumb=t=>'<img alt="" draggable="false" src="./'+t+'.webp">';
 const sample=list=>'<i class="sample '+(list.length>1?'many':'')+'">'+list.map(thumb).join('')+'</i>';
 export function setupMenu({getSpec,start,audio,profile}){
- const song=new Soundtrack($('#track'),$('#music'),$('#volume'));
+ const song=new Soundtrack($('#track'),$('#music'),$('#volume'),audio);
  const wake=e=>{
   if(e.target.closest?.('#music'))return;
   song.start();

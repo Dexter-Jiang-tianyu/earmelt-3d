@@ -1,15 +1,16 @@
-import {people,stock,price,buy,relax,settle,rewind,startVisit,fresh} from './clinic.js';
+import {people,stock,price,buy,relax,settle,rewind,startVisit,fresh,migrate,snapshot} from './clinic.js';
 import {normalize,award,assessment,last,goal,levels} from './campaign.js';
 import {rule} from './cases.js';
 const $=s=>document.querySelector(s);
 const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
 const sign=n=>(n>0?'+':'')+n;
 const key='ears.clinic.v1';
-const copy=p=>({...p,levels:[...p.levels],medals:[...p.medals]});
+const copy=snapshot;
 export function clinic(events){
  let data;
  try{data=JSON.parse(localStorage.getItem(key))}catch{}
  const profile=data?.profile||fresh();
+ if(migrate(profile)&&data)data.pending=null;
  normalize(profile);
  profile.practicePatient??=profile.patient;
  let accepted=null;
@@ -28,10 +29,11 @@ export function clinic(events){
   box.animate([{opacity:0,translate:reduce?'0':'0 8px'},{opacity:1,translate:'0',offset:.1},{opacity:1,offset:.76},{opacity:0,translate:reduce?'0':'0 -10px'}],{duration:1640});
  }
  function toolTags(piece){
+  if(events.level()?.id>0)piece=null;
   tags.forEach((tag,i)=>{
    tag.hidden=!piece;
    if(!piece)return;
-   const r=rule(piece,i,profile.levels[i]);
+   const r=rule(piece,i,+profile.equipped[i]);
    tag.dataset.grade=r.blocked?'rough':r.optimal?r.action==='pressure'?'precision':'best':r.loss>=2?'rough':'soft';
    tag.textContent=r.label+(r.passes>1&&r.action!=='rock'?' ×'+r.passes:'');
   });
@@ -55,7 +57,8 @@ export function clinic(events){
    $('#goalCombo').textContent='最高连击 '+visit.best+' / '+l.combo;
    $('#goalCombo').classList.toggle('met',visit.best>=l.combo);
    $('#mobileGoal').textContent='目标 '+l.min+(l.combo?' · 连击 '+visit.best+'/'+l.combo:' · 清完 '+l.count+' 组');
-   $('#goalPanel b').textContent=visit.automated?'示范中':'本关目标';
+   $('#goalPanel b').textContent=visit.automated?'示范中':l.mode==='perfect'?'零失误 · '+visit.misses:'本关目标';
+   if(l.mode==='perfect')$('#mobileGoal').textContent+=' · 失误 '+visit.misses+'/0';
   }
   $('#mobileGoal').hidden=!l||events.finished();
   game.classList.toggle('inLevel',!!l&&!events.finished());
@@ -69,29 +72,46 @@ export function clinic(events){
   $('#combo').hidden=visit.combo<2||events.finished();
   $('#combo').textContent='完美 × '+visit.combo;
   document.querySelectorAll('.tool').forEach((b,i)=>{
-   const lv=profile.levels[i];b.title=lv?'已升级至 '+lv+' 级':'基础工具';
+   const equipped=profile.equipped[i]&&l?.id!==0;
+   const name=equipped?stock[i].name:['小镊子','挖耳勺','小吸管'][i];
+   b.title=name;
+   const artwork='./'+(equipped?'special':'i')+i+'.webp';
+   if(b.querySelector('img').getAttribute('src')!==artwork)b.querySelector('img').src=artwork;
+   b.querySelector('span').textContent=name;b.classList.toggle('specialTool',equipped);
   });
  }
  function paintShop(){
-  const inPlay=events.busy();
+  const busy=events.busy(),ready=events.canRelax()&&!events.finished()&&events.level()?.id!==0;
   $('#shop .funds b').textContent=profile.balance;
   $('#stock').innerHTML=stock.map(({name,detail},i)=>{
-   const cost=price(profile,i),full=cost===Infinity;
-   const art=i<3?'<img src="./i'+i+'.webp" alt="">':icon(i===3?'puff':'clock');
-   const level=i===4?'× '+profile.tokens:'Lv.'+profile.levels[i];
-   return '<section>'+art+'<div><b>'+name+' <i>'+level+'</i></b><small>'+detail+'</small></div>'+
-    '<button aria-label="'+name+' '+(full?'已满级':cost+' 星币')+'" '+(full||cost>profile.balance||inPlay?'disabled':'')+'>'+
-    (full?'已满级':icon('coin')+cost)+'</button></section>';
+   const cost=price(profile,i),owned=cost===Infinity;
+   const art=i<3?'<img src="./special'+i+'.webp" alt="">':icon(['puff','clock','spark','note'][i-3]);
+   const state=i<3?owned?'已解锁':'永久':('× '+(i===4?profile.tokens:profile.bag[i]));
+   const use=owned?profile.equipped[i]?'卸下':'装备':'使用';
+   const apply=owned||i>2&&i!==4&&profile.bag[i]>0;
+   return '<section>'+art+'<div><b>'+name+' <i>'+state+'</i></b><small>'+detail+'</small></div><aside>'+
+    (apply?'<button data-use="'+i+'" '+(!ready&&!owned||owned&&busy&&!ready?'disabled':'')+'>'+use+'</button>':'')+
+    (owned?'':'<button data-buy="'+i+'" aria-label="购买'+name+' '+cost+' 星币" '+(cost>profile.balance||busy?'disabled':'')+'>'+icon('coin')+cost+'</button>')+'</aside></section>';
   }).join('');
-  $('#storeNote').textContent=inPlay?'本局进行中，结算后可购买道具。':muted?'当前浏览器无法保存进度。':'工具永久升级，最高 3 级。沙漏为一次性道具。';
+  $('#storeNote').textContent=muted?'当前浏览器无法保存进度。':busy?'接诊中可换装或使用库存，下次接诊前可购买。':profile.refund?'旧版升级已退回 '+profile.refund+' 星币。':'新工具永久解锁，可随时换回基础工具。第一关使用基础套装。';
   $('#records').textContent='接诊 '+profile.visits+' 次 · 累计 '+profile.stars+' 星 · 最高连击 '+profile.best+' 次';
   $('#shopBack').textContent=events.finished()?(accepted?$('#again').textContent:'接待下一位'):'返回游戏';
-  $('#stock').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{
-   if(events.busy()||!buy(profile,i))return;
-   events.click();store();
-   if(!events.finished())visit={...startVisit(profile),packed:visit.packed};
-   update();paintShop();events.hints();
-   $('#storeNote').textContent=stock[i].name+(i===4?'已放进背包':'已升级至 '+profile.levels[i]+' 级');
+  $('#stock').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+   const i=Number(b.dataset.buy??b.dataset.use);
+   let note;
+   if(b.dataset.buy!=null){
+    if(events.busy()||!buy(profile,i))return;
+    note=i<3?'已解锁并装备'+(events.level()?.id===0?'，教学关结束后生效':''):'已放进背包';
+   }else if(i<3){
+    if(!profile.owned[i])return;
+    profile.equipped[i]=!profile.equipped[i];note=profile.equipped[i]?'已装备':'已卸下';
+   }else{
+    if(!ready||!profile.bag[i])return;
+    if(!events.use(i)){$('#storeNote').textContent='当前无需使用，库存未扣除。';return}
+    profile.bag[i]--;shop.close();note='已使用';
+   }
+   events.click();store();update();paintShop();events.hints();
+   $('#storeNote').textContent=stock[i].name+' · '+note;
   });
  }
  function shopOpen(){events.click();paintShop();shop.showModal()}
@@ -145,7 +165,7 @@ export function clinic(events){
   const line=(label,value)=>'<div><span>'+label+'</span><b>'+value+'</b></div>';
   $('#bill').innerHTML=(b.bad?line(visit.injuries>=2?'两次擦伤 · 赔付':'舒适度过低 · 赔付',-b.cost):
    line(b.share>=.999?(visit.packed?'高难诊费 ×1.6':'基础诊费'):'手动清洁 '+Math.round(b.share*100)+'% · 诊费',b.base)+
-   line(b.service<0?'满意度折扣':'满意小费',sign(b.service))+line('连击与全工具奖励',sign(b.bonus))+(b.cost?line('擦伤赔付',-b.cost):''))+
+   line(b.service<0?'满意度折扣':'满意小费',sign(b.service))+line('连击与全工具奖励',sign(b.bonus))+(b.peel?line('完整剥离 × '+visit.intact,sign(b.peel)):'')+(b.cost?line('擦伤赔付',-b.cost):''))+
    (r?.bonus?line('首次通关奖励',sign(r.bonus)):'')+line('本局收支',sign(b.net)+' 星币');
   $('#rewind').disabled=!prior.tokens&&prior.balance<price(prior,4);
   $('#rewind span').textContent=prior.tokens?'时光回流 · 消耗 1 个沙漏（有 '+prior.tokens+' 个）':$('#rewind').disabled?'沙漏不足 · 下次可在商店补充':'花 95 星币买沙漏并重试';

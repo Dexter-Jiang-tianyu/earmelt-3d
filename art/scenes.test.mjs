@@ -51,6 +51,7 @@ for(let side of [-1,1]){
 assert.equal(rule({kind:'plug'}).tool,1);
 assert.equal(rule({kind:'plug',loose:true}).tool,0);
 assert.equal(rule({kind:'plug',loose:true}).action,'pull');
-assert(readFileSync('dist/index.html','utf8').includes('loop playsinline'));
+assert(readFileSync('dist/index.html','utf8').includes('playsinline'));
+for(const name of ['soda','metro','honey','porch'])assert(statSync('dist/'+name+'.mp3').size>200000);
 assert(statSync('dist/evening.mp3').size>1e6);
 console.log('Verified '+combinations+' custom combinations, '+cases.length*50+' preset rounds, 6 meshes, positive and negative inputs, two-stage plug and sound assets.');

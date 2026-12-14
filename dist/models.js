@@ -73,10 +73,14 @@ function arm(side){
  pad.position.set(0,side*42,4);pad.rotation.z=-side*.041;g.add(pad);
  return g;
 }
-export function buildTool(index){
+export function buildTool(index,pro=false){
  let g=new T.Group();
  if(!index){
   const a=arm(1),b=arm(-1);g.add(a,b);
+  if(pro){
+   const mid=arm(1);mid.rotation.x=1.57;g.add(mid);
+   lathe(g,[[93,16],[99,19],[115,18],[119,15]],gold);
+  }
   g.userData.close=u=>{for(let [m,k] of [[a,1],[b,-1]]){
    const theta=k*u*.023;m.rotation.z=theta;m.position.y=-k*u*14.7;
   }};
@@ -95,13 +99,21 @@ export function buildTool(index){
     if(i)connect(idx,k,l,k+n,l+n);
    }
   }
-  g.add(coloredMesh(p,idx,col));handle(g,213,25,mint,647);
+  if(pro){
+   const ring=new T.TorusGeometry(29,5,14,70),colors=[];
+   for(let i=0;i<ring.attributes.position.count;i++)colors.push(...palette(gold,ring.attributes.normal.getY(i)));
+   const rim=coloredMesh(ring.attributes.position.array,Array.from(ring.index.array),colors);
+   rim.position.set(14,0,3);rim.scale.x=1.22;g.add(rim);ring.dispose();
+   lathe(g,[[70,8],[74,12],[87,12],[91,8]],gold);
+  }else g.add(coloredMesh(p,idx,col));
+  handle(g,213,25,pro?lilac:mint,647);
  }else{
   lathe(g,[[0,12],[1,15],[6,16],[14,16],[19,13],[67,14],[110,16],[119,20],[133,24],[144,25],[149,28],[155,30],[168,30]],milk);
   lathe(g,[[12,15],[14,17],[18,17],[20,15]],peach);
   lathe(g,[[112,19],[117,23],[121,24],[126,24],[130,23]],silver);
   lathe(g,[[160,28],[165,32],[174,37],[188,38],[202,36],[214,31]],milk);
-  handle(g,206,34,peach,602);
+  if(pro)lathe(g,[[-9,18],[-9,25],[-3,26],[16,20],[30,18],[34,14]],mint);
+  handle(g,206,34,pro?mint:peach,602);
  }
  return g;
 }

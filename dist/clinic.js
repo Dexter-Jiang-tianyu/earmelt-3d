@@ -5,25 +5,42 @@ export const people=[
  {name:'朵朵',age:'儿童',note:'比较敏感',start:69,goal:90,sense:1.5,fee:135,shake:62,desc:'紧张时会哭闹、晃头，记得及时安抚。'}
 ];
 export const stock=[
- {name:'防滑镊子',cost:110,detail:'更容易夹准，缩短拉取距离。'},
- {name:'柔边耳勺',cost:120,detail:'缩短刮取距离，减少用力时的不适。'},
- {name:'静音吸管',cost:145,detail:'提升吸力，扩大吸取时的稳定范围。'},
- {name:'云朵枕',cost:170,detail:'每级开局舒适度 +4，减轻晃动。'},
- {name:'时光沙漏',cost:95,detail:'结算时用 1 个，撤回本局收支和停业，原局重试。'}
+ {name:'三爪镊',cost:190,detail:'宽夹口可同时带走附近的棉絮或黏块。'},
+ {name:'环形勺',cost:245,detail:'挖出更宽的缺口，单次能带走更多硬块。'},
+ {name:'旋风吸管',cost:290,detail:'同时吸走附近的湿块和细屑，硬芯除外。'},
+ {name:'云朵糖',cost:38,detail:'本局舒适度 +12，平复晃动 10 秒。'},
+ {name:'时光沙漏',cost:95,detail:'结算时撤回本局收支和停业，重试相同布局。'},
+ {name:'软化喷雾',cost:55,detail:'软化当前层，分块更快，普通敏感块免控力。'},
+ {name:'静心铃',cost:46,detail:'清空工具负荷，让客人和滑动的异物静止 15 秒。'}
 ];
 export const limit=(v,a=0,b=100)=>Math.min(b,Math.max(a,v));
-export const fresh=()=>({balance:120,levels:[0,0,0,0],tokens:1,visits:0,best:0,stars:0,closed:0,patient:0,seq:0});
-export const price=(profile,i)=>i===4?stock[i].cost:profile.levels[i]===3?Infinity:Math.round(stock[i].cost*(1+profile.levels[i]*.65));
-export function buy(profile,i){
- const cost=price(profile,i);
- if(profile.balance<cost)return false;
- profile.balance-=cost;
- if(i===4)profile.tokens++;else profile.levels[i]++;
+export const fresh=()=>({version:7,balance:120,owned:[false,false,false],equipped:[false,false,false],bag:{3:1,5:0,6:0},tokens:1,visits:0,best:0,stars:0,closed:0,patient:0,seq:0});
+export function migrate(p){
+ if(p.version>=7)return false;
+ let refund=0;
+ [110,120,145,170].forEach((base,i)=>{
+  for(let n=0;n<Math.min(3,p.levels?.[i]||0);n++)refund+=Math.round(base*(1+n*.65));
+ });
+ Object.assign(p,{...fresh(),...p,version:7,refund,balance:p.balance+refund});
+ delete p.levels;
  return true;
+}
+export const price=(p,i)=>!stock[i]||i<3&&p.owned[i]?Infinity:stock[i].cost;
+export function buy(p,i){
+ const cost=price(p,i);
+ if(p.balance<cost)return false;
+ p.balance-=cost;
+ if(i===4)p.tokens++;
+ else if(i<3)p.equipped[i]=p.owned[i]=true;
+ else p.bag[i]++;
+ return true;
+}
+export function snapshot(p){
+ return {...p,owned:p.owned.slice(),equipped:p.equipped.slice(),bag:{...p.bag},medals:p.medals?.slice()};
 }
 export function startVisit(p){
  const guest=people[p.patient];
- return {value:guest.start+p.levels[3]*4,perfect:0,combo:0,best:0,misses:0,actions:0,manual:0,automated:0,tools:0,soothed:0,bumps:0,injuries:0,packed:false};
+ return {value:guest.start,intact:0,perfect:0,combo:0,best:0,misses:0,actions:0,manual:0,automated:0,tools:0,soothed:0,bumps:0,injuries:0,packed:false};
 }
 export function relax(v,zone){
  if(v.soothed&(1<<zone)||v.value>=100)return 0;
@@ -76,7 +93,8 @@ export function invoice(p,v){
  const service=bad?0:Math.round(base*(over?.25+.02*(total-g.goal):Math.max(-.9,(total-g.goal)*.02)));
  const bonus=!bad&&total>=65?Math.round(share*(Math.max(0,v.best-1)*3+(v.tools===7?15:0))):0;
  const cost=bad?Math.min(p.balance,180):v.injuries?Math.min(45,base+service+bonus+p.balance):0;
- return {bad,title,stars,base,bonus,service,cost,net:base+service+bonus-cost,share};
+ const peel=bad?0:(v.intact||0)*55;
+ return {bad,title,stars,base,bonus,peel,service,cost,net:base+service+bonus+peel-cost,share};
 }
 export function settle(p,v,now){
  const bill=invoice(p,v);
@@ -88,7 +106,7 @@ export function settle(p,v,now){
 export function rewind(profile,prior){
  // 'prior' is captured immediately before settlement, including purchases.
  if(!prior.tokens&&prior.balance<stock[4].cost)return false;
- Object.assign(profile,prior,{levels:prior.levels.slice()});
+ Object.assign(profile,snapshot(prior));
  if(!profile.tokens)buy(profile,4);
  profile.tokens--;
  return true;

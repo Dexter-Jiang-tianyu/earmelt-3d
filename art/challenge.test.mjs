@@ -33,17 +33,17 @@ const play=(list,packed,rendered=false)=>{
     if(packed){
      assert(Math.hypot(p.x,p.y)<180);
      if(p.core){
-      assert(rule(p,2).blocked);assert(rule(p,0).blocked);assert.equal(rule(p).action,'rock');
+      assert(rule(p,2).blocked);assert(rule(p,0).carve);assert(rule(p,1).carve);
       if(rendered)assert(p.group.children[0].geometry.attributes.position.array.every(Number.isFinite));
      }
     }
     if(p.fragile&&p.kind!=='wet')assert(rule(p,2).blocked);
     if(p.kind==='plug'){
-     assert.equal(rule(p).action,'rock');
+     assert.equal(rule(p).action,p.big?'lift':'rock');
      p.loose=true;p.remaining=.8;
      if(p.core){assert(rule(p,2).blocked);assert(rule(p,1).blocked);assert.equal(rule(p).action,'pressure')}
     }
-    const r=rule(p);assert(!r.blocked);assert(r.amount>=p.remaining);assert(r.optimal);
+    const r=rule(p);assert(!r.blocked);assert(r.amount>0&&r.amount*r.passes+1e-6>=p.remaining);assert(r.optimal);
     if(r.action==='pressure'){
      const g=pressure(p),mid=(g.low+g.high)*g.span/2;
      assert.equal(releaseCheck(g,.09,0,0),'probe');

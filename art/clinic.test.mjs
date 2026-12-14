@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {people,stock,fresh,buy,price,judge,rate,startVisit,relax,invoice,settle,rewind,failed} from '../dist/clinic.js';
+import {migrate,people,stock,fresh,buy,price,judge,rate,startVisit,relax,invoice,settle,rewind,failed} from '../dist/clinic.js';
 import {rule,stroke,trace,kinds} from '../dist/cases.js';
 import {distribution} from '../dist/depth.js';
 for(const [id,g] of people.entries()){
@@ -38,18 +38,23 @@ for(const [id,g] of people.entries()){
  assert(!rewind(profile,{...previous,balance:2}));
 }
 const walk={...fresh(),balance:9999};
-for(let i=0;i<4;i++){
- for(let j=0;j<3;j++){
-  const old=walk.balance,amount=price(walk,i);
-  assert(buy(walk,i));assert.equal(walk.balance,old-amount);assert.equal(walk.levels[i],j+1);
- }
- assert(!buy(walk,i));
+for(let i=0;i<3;i++){
+ const old=walk.balance,amount=price(walk,i);
+ assert(buy(walk,i));assert.equal(walk.balance,old-amount);assert(walk.owned[i]&&walk.equipped[i]);
+ assert(!buy(walk,i));assert.equal(price(walk,i),Infinity);
 }
+for(const i of [3,5,6]){
+ const old=walk.bag[i];assert(buy(walk,i));assert(buy(walk,i));assert.equal(walk.bag[i],old+2);
+}
+const legacy={levels:[2,1,1,1],balance:50,medals:[3,2],tokens:6};
+assert(migrate(legacy));assert(!migrate(legacy));
+assert.equal(legacy.balance,50+110+182+120+145+170);
+assert.deepEqual(legacy.medals,[3,2]);assert.equal(legacy.tokens,6);
 assert(!buy({...fresh(),balance:0},4));
-assert.equal(startVisit(walk).value,84);
+assert.equal(startVisit(walk).value,72);
 let pairs=0;
 for(const kind of Object.keys(kinds))for(let t=0;t<3;t++)for(let lv=0;lv<=3;lv++){
- let p={kind,rx:61,ry:34,remaining:1,big:kind==='plug'};
+ let p={kind,rx:61,ry:34,remaining:1,big:false};
  let moves=0;
  while(p.remaining>1e-6){
   const r=rule(p,t,lv);
@@ -66,9 +71,9 @@ for(const kind of Object.keys(kinds))for(let t=0;t<3;t++)for(let lv=0;lv<=3;lv++
 }
 const sealed=distribution(4)[0];
 assert(rule(sealed,2).blocked);
-assert(rule(sealed,0).blocked);
-assert.equal(rule(sealed,1).action,'rock');
-const plug={...sealed,sealed:false};
+assert(rule(sealed,0).carve);
+assert.equal(rule(sealed,1).action,'lift');
+const plug={...sealed,big:false,sealed:false};
 const d=rule(plug,2).hold,s=stroke('hold');s.seconds=d;
 assert(d>5);
 assert.equal(trace(s,0,0,d*.25),.25);
@@ -79,4 +84,4 @@ assert.equal(rule(plug,0).passes,3);
 const one=distribution(0,18),two=distribution(0,18);
 assert.deepEqual(one,two);
 assert.notDeepEqual(one,distribution(0,19));
-console.log('Passed',pairs,'tool/level routes, pause/resume, 3 patient curves, comfort, rewards, upgrades, shutdown and rewind.');
+console.log('Passed',pairs,'tool/level routes, pause/resume, 3 patient curves, comfort, rewards, unlocks, shutdown and rewind.');

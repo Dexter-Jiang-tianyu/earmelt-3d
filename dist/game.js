@@ -1,3 +1,5 @@
+import {contact,cut,drift,screenJoints} from './carve.js';
+import {tools} from './cases.js';
 import {PACKED,currentLayer,selectable,layerNames,motionState,cool,exert,startle,calmMotion,motionTick,cameraMotion,pressure,releaseCheck,impact} from './challenge.js';
 import {levels,frontier,playable,nextLevel,goal} from './campaign.js';
 import {cases,rule,cue,stroke,trace} from './cases.js';
@@ -16,7 +18,9 @@ const move=(a,b,v)=>mix(a,b,1-Math.exp(-v));
 const slow=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fx=$('#effects'),ctx=fx.getContext('2d'),stage=$('#stage'),audio=new Foley();
 const world=new World($('#scene')),tip=$('#tip'),autoBtn=$('#auto');
-let levelId=-1;
+let levelId=-1,stillUntil=0,driftTime=0;
+const guided=()=>levelId<=0;
+const gear=i=>Number(levelId!==0&&ward.profile.equipped[i]);
 const mission=()=>levels[levelId];
 let caseId=PACKED,custom=null,mark=null,switching=false;
 let view,ready=false,time=0,prev=0,lastRender=0,tool=0,roundNo=0,pieces=[],count=0,finished=false,finishAt=Infinity;
@@ -29,7 +33,7 @@ let dirty=true,shimmer=0,swap=0,lastPointer=0;
 const toolBtns=all('.tool');
 const changeIcon=(button,name)=>button.querySelector('use').setAttribute('href','#'+name);
 let replacing;
-const isBusy=()=>!finished&&(count>0||!!active||watch||ward.visit.actions>0||pieces.some(p=>p.loose||p.remaining<1));
+const isBusy=()=>!finished&&(count>0||!!active||watch||ward.visit.actions>0||pieces.some(p=>p.soft||p.loose||p.remaining<1));
 function confirmReplace(callback){
  if(!isBusy())return callback();
  replacing=callback;$('#reset').showModal();
@@ -39,7 +43,23 @@ const ward=clinic({
  finished:()=>finished,busy:isBusy,level:mission,
  canRelax:()=>!watch&&!journey&&!active&&!hand&&zone===unlocked,
  calm(){calmMotion(motion,10);clearWarnings();audio.tone(523,783,.12,.46);cameraLook(lookX,lookY)},
- hints(){if(!finished&&!active&&!watch)recommend()},
+ use(i){
+  if(i===3){
+   if(ward.visit.value===100&&!trouble())return false;
+   ward.visit.value=min(100,ward.visit.value+12);calmMotion(motion,10);clearWarnings();
+   cameraLook(lookX,lookY);ward.toast('云朵糖 · 舒适度 '+ward.visit.value,'good');
+  }else if(i===5){
+   const batch=here().filter(p=>!p.soft&&(p.fragile||p.core||p.big||['amber','flake','lint'].includes(p.kind)));
+   if(!batch.length)return false;
+   for(const p of batch){p.soft=true;sparkle(p.x,p.y,9)}
+   audio.brush(2300,.8,.28,.75);ward.toast('软化喷雾 · 已软化 '+batch.length+' 组','good');
+  }else if(i===6){
+   stillUntil=time+15;motion.loads.fill(0);calmMotion(motion,15);clearWarnings();cameraLook(lookX,lookY);
+   ward.toast('静心铃 · 平静 15 秒','good');
+  }else return false;
+  audio.tone(482,760,.13,.26);return true;
+ },
+ hints(){dirty=true;if(!finished&&!active&&!watch)recommend()},
  replace:confirmReplace,play:()=>newRound(),
  replay:()=>newRound(false),
  next(result){
@@ -52,8 +72,13 @@ const ward=clinic({
  },
  review(){travel(0)}
 });
-const forTool=p=>rule(p,tool,ward.profile.levels[tool]);
-const guidance=p=>cue(p,tool,ward.profile.levels[tool]);
+const forTool=p=>rule(p,tool,gear(tool));
+function guidance(p){
+ if(levelId!==0)return cue(p,tool,gear(tool));
+ const r=rule(p);
+ if(p.core&&!p.loose)return p.chips?'硬芯 · 用勺上刮或用镊子拉下小块':'耳勺上刮金色接缝可整取，刮中间可分挖';
+ return r.short+' · '+tools[r.tool]+' · '+r.hint;
+}
 function closeVisit(bad=false){
  finished=true;clearWarnings();flag.hidden=true;watch=paused=false;modeUi();clearMark();hideHint();shimmer=time;
  finishAt=time+(bad?.12:1.16);
@@ -78,16 +103,18 @@ function feedback(a,type,extra=''){
  let text=reason|| (perfect?'完美'+(v.combo>1?' ×'+v.combo:''):delta<0?'有点用力':type==='assist'?'轻点完成':'稳稳拿下');
  if(delta)text+='  '+(delta>0?'+':'')+delta;
  if(type==='injury')text+=' · '+v.injuries+'/2';
- else if(type==='overload')text+=' · 先换工具';
+ else if(guided()&&type==='overload')text+=' · 先换工具';
  else if(v.value<ward.guest.shake&&delta<0)text+=' · '+(ward.profile.patient===2?'哭闹了':'有点紧张');
  else if(extra)text+=' · '+extra;
  ward.toast(text,delta<0?'bad':perfect?'good':'');
  if(perfect){
+  if(!audio.asmr){
   const tone=587.33*2**(min(8,v.combo-1)/12);
   audio.tone(tone,tone,.085,.24,.02,a.p.x);
   audio.tone(tone*1.5,tone*1.5,.055,.28,.11,a.p.x);
+  }
   sparkle(a.p.x,a.p.y,slow?3:9,true);
- }else if(delta<0)audio.tone(310,198,.086,.23);
+ }else if(delta<0&&!audio.asmr)audio.tone(310,198,.086,.23);
  ward.update();
  if(failed(v))closeVisit(true);
 }
@@ -115,7 +142,7 @@ function layerFlag(){
  if(!flag.hidden){
   flag.dataset.layer=p.layer??'level';
   const chapter=l?'第 '+(l.id+1)+' 关 · ':'';
-  const name=p.layer==null?l.name:layerNames[p.layer]+' · '+(p.core?(p.loose?'已松动':'需松动'):'剩 '+left.length+' 组');
+  const name=l&&l.id>0?l.name+(p.core&&p.loose?' · 已松动':''):p.layer==null?l.name:layerNames[p.layer]+' · '+(p.core?(p.loose?'已松动':'需松动'):'剩 '+left.length+' 组');
   flag.querySelector('span').textContent=chapter+name;
  }
 }
@@ -144,7 +171,7 @@ function showPressure(a,age){
  const green=f>=gate.low&&f<=gate.high;
  if(green&&!a.chimed){audio.tone(810,1030,.058,.15);a.chimed=true}
  timing.classList.toggle('good',green);
- const label=green?'现在松手！':f<gate.low?'按住 · 等待绿区':'用力过大';
+ const label=!guided()?'力度':green?'现在松手！':f<gate.low?'按住 · 等待绿区':'用力过大';
  if(timing.querySelector('b').textContent!==label)timing.querySelector('b').textContent=label;
 }
 function retract(a,type){
@@ -163,13 +190,13 @@ function strain(a,age){
  const dt=max(0,age-(a.lastCharge||0));
  const force=a.committed?0:(a.r.action==='hold'?14:a.p.core?25:23);
  a.committed=true;a.lastCharge=age;
- const status=exert(motion,a.tool,dt,force,ward.profile.levels[a.tool],mission()?.fatigue??1);
+ const status=exert(motion,a.tool,dt,force,gear(a.tool),mission()?.fatigue??1);
  drawGauges();
  if(status==='limit'){
   retract(a,'overload');return true;
  }
  if(status==='warn'){
-  ward.toast('负荷过高 · 换工具或休息','bad');
+  ward.toast(guided()?'负荷过高 · 换工具或休息':'负荷过高','bad');
   audio.tone(450,330,.08,.16);
  }
  return false;
@@ -205,7 +232,9 @@ function wobble(dt){
  // Use elapsed seconds for warning and recovery just as for contact time.
  // During the short lurch keep enough samples to test the swept tip.
  const elapsed=motion.phase==='moving'?min(dt,.2):dt;
- const phase=motionTick(motion,elapsed,ward.guest,ward.visit.value,!!contact||!!highlight,angle,ward.profile.levels[3]);
+ if(time<stillUntil){calmMotion(motion,0);return}
+ if(['restless','final'].includes(mission()?.mode)&&motion.wait<=0&&motion.phase==='still')motion.threat=.86;
+ const phase=motionTick(motion,elapsed,ward.guest,ward.visit.value,!!contact||!!highlight,angle,0);
  if(phase==='warn'){
   audio.tone(540,410,.12,.18);audio.tone(540,410,.11,.18,.19);
   if(hand?.touch&&navigator.vibrate&&!slow)navigator.vibrate([25,40,25]);
@@ -268,7 +297,7 @@ function partial(a,amount,pausedHold=false){
  const tail='剩余 '+Math.ceil(p.remaining*100)+'%';
  if(pausedHold){
   ward.toast('已保留进度 · '+tail);ward.update();
- }else feedback(a,judge(a,ward.profile.levels[a.tool]),tail);
+ }else feedback(a,judge(a,gear(a.tool)),tail);
  if(!finished)advise(p);
 }
 
@@ -336,7 +365,7 @@ function travel(next){
  lookX=lookY=0;dirty=true;
  updateDepth();ward.update(zone);stage.style.cursor='grab';
  if(!finished)showHint(from===zone?'视角归位':(zone<from?'回看':'进入')+zones[zone]+'…');
- if(from!==zone&&!finished)audio.tone(349+zone*74,392+zone*74,.056,.58);
+ if(from!==zone&&!finished&&!audio.asmr)audio.tone(349+zone*74,392+zone*74,.056,.58);
 }
 function focus(){
  if(!journey)return;
@@ -358,12 +387,16 @@ function visit(i){
  if(!journey)travel(i);
 }
 function showHint(text,duration=Infinity){
+ if(!guided())return;
  if(tip.querySelector('span').textContent!==text)tip.querySelector('span').textContent=text;tip.classList.remove('hidden','warn');hintUntil=time+duration;
 }
 function hideHint(){tip.classList.add('hidden');hintUntil=-1}
 function modeUi(){
  ward.update(zone);
  autoBtn.setAttribute('aria-pressed',String(watch&&!paused));
+ if(!guided()){
+  changeIcon(autoBtn,'bag');autoBtn.querySelector('span').textContent='随身背包';return;
+ }
  changeIcon(autoBtn,watch&&!paused?'pause':'play');
  autoBtn.querySelector('span').textContent=watch?(paused?'继续观看':'暂停观看'):mission()?'观看示范':'自动采耳';
 }
@@ -381,8 +414,10 @@ function clearMark(){
 }
 function advise(p,wrong=false){
  clearMark();
- if(!p||p.gone||finished){hideHint();return}
+ if(!guided()||!p||p.gone||finished){hideHint();return}
+ if(levelId===0)p=here()[0]||p;
  mark=p;
+ if(levelId===0)toolBtns[rule(p).tool].classList.add('suggest');
  const r=forTool(p);ward.toolTags(p);
  showHint(guidance(p));
  tip.classList.toggle('warn',wrong||r.loss>1||r.blocked===true);
@@ -411,6 +446,8 @@ function setSpent(p,done){
 }
 function newRound(inc=true,autoplay=false,restore=false){
  if(inc)roundNo=++ward.profile.seq;
+ stillUntil=driftTime=0;
+ document.dispatchEvent(new CustomEvent('new-visit',{detail:{advance:inc}}));
  resetChallenge();
  stage.style.cursor='grab';
  if(hand&&stage.hasPointerCapture(hand.id))stage.releasePointerCapture(hand.id);
@@ -418,9 +455,11 @@ function newRound(inc=true,autoplay=false,restore=false){
  hand=active=approach=highlight=pointer=null;world.strand.visible=false;journey=null;zone=unlocked=lookX=lookY=0;$('#recenter').hidden=true;
  watch=autoplay;paused=finished=false;finishAt=Infinity;nextAt=time+.65;
  const l=mission();
+ tip.hidden=!guided();tip.setAttribute('aria-hidden',String(!guided()));
+ if(!guided())tip.querySelector('span').textContent='';
  if(l)ward.profile.patient=l.patient;
  particles=[];pieces=world.rebuild(roundNo,caseId,custom,levelId);count=0;
- ward.begin(restore);ward.visit.packed=!custom&&caseId===PACKED;
+ ward.begin(restore);ward.visit.packed=!custom&&caseId===PACKED&&levelId!==0;
  if(restore){
   pieces.forEach((p,i)=>{
    const [rem,loose,gone]=ward.pending.spec.parts[i];
@@ -434,7 +473,7 @@ function newRound(inc=true,autoplay=false,restore=false){
  $('#choose').title=l?goal(l):'关卡地图与自由练习';
  $('#choose').setAttribute('aria-label',l?'关卡地图，当前第 '+(levelId+1)+' 关':'切换场景，当前为'+scene.name);
  const first=pieces[0];
- changeTool(rule(first).tool,false);progress();modeUi();
+ changeTool(guided()?rule(first).tool:0,false);progress();modeUi();
  target={...seat};tipPose={...target,angle:.49,close:0};
  clearMark();if(watch||finished)hideHint();else advise(first);
  ward.update(zone);
@@ -478,6 +517,9 @@ function manual(){
  }
 }
 function toggleWatch(confirmed=false){
+ if(!guided()){
+  if(!hand&&!active&&!journey)$('#store').click();return;
+ }
  audio.unlock();audio.click();
  if(!ready||hand)return;
  if(trouble()&&!watch&&!finished){showHint('等晃头结束再开始',1.6);return}
@@ -498,26 +540,37 @@ function pos(ev){
 function startStroke(e){
  hand.ox=e.clientX;hand.oy=e.clientY;
  hand.downAt=e.timeStamp;hand.lastAt=e.timeStamp;
- hand.unit=clamp(view.scale,.55,1.18)*(1-.085*ward.profile.levels[tool]);
+ hand.unit=clamp(view.scale,.55,1.18)*(1-.085*gear(tool));
 }
 function grab(p,assist=false,e=null){
  if(!p||active||p.gone)return;
  const r=forTool(p);
- if(hand&&e){startStroke(e);hand.anchorX=p.x;hand.anchorY=p.y}
+ if(hand&&e){
+  startStroke(e);hand.anchorX=p.x;hand.anchorY=p.y;
+  if(!p.core&&p.mode!=='lesson'){
+   hand.unit*=clamp(Math.sqrt(p.rx*p.ry/1100),.73,1.25);
+   if(p.mode==='elastic'&&p.kind==='amber')hand.unit*=1.22;
+  }
+ }
  const hit=pointer?hypot(pointer.x-p.x,pointer.y-p.y)/max(17,p.px,p.py):0;
  active={p,tool,age:0,progress:0,assist,gesture:stroke(r.action),r,ang:-.24,autoFrom:0,flight:0,flying:false,rumble:0,hit,bot:watch};
+ if(r.carve){
+  active.cut=contact(world,p,pointer,tool,watch);
+  active.hit=active.cut.joint?.12:min(.65,hit);
+  if(hand){hand.anchorX=active.cut.x;hand.anchorY=active.cut.y}
+ }
  if(r.action==='pressure'&&!watch){
-  active.gate=pressure(p,ward.profile.levels[tool],mission()?.pressureHelp??0);
+  active.gate=pressure(p,gear(tool),mission()?.pressureHelp??0);
   showPressure(active,max(0,(performance.now()-hand.downAt)/1000));
  }
- active.gesture.seconds=r.hold||.84;active.gesture.radius=32+5*ward.profile.levels[2];
+ active.gesture.seconds=r.hold||.84;active.gesture.radius=32+5*gear(2);
  world.freeze(p,false);
- target={x:p.x,y:p.y};highlight=approach=null;clearMark();
+ target=active.cut||{x:p.x,y:p.y};highlight=approach=null;clearMark();
  if(watch)hideHint();else{ward.toolTags(p);showHint(guidance(p));tip.classList.toggle('warn',r.loss>1||!!r.blocked)}
  audio.touch(tool,p.x);ward.update();dirty=true;
 }
 function findTarget(point,extra){
- return world.pick(point.x,point.y,extra+ward.profile.levels[tool]*1.8,tool,zone,!!hand);
+ return world.pick(point.x,point.y,extra+gear(tool)*6,tool,zone,!!hand);
 }
 function onDown(e){
  if(!ready||journey||hand||e.button!==0||switching||ward.pending)return;
@@ -529,8 +582,14 @@ function onDown(e){
  pointer=pos(e);lastPointer=time;
  hand={id:e.pointerId,touch:e.pointerType==='touch'};
  const p=findTarget(pointer,hand.touch?15:6);
+ if(levelId===0&&!finished&&p&&p!==here()[0]&&zone===unlocked){
+  advise(here()[0]);hand=null;stage.releasePointerCapture(e.pointerId);return;
+ }
+ if(levelId===0&&!finished&&p&&tool!==rule(p).tool&&!(p.core&&!p.loose&&tool===0)){
+  ward.toast(guidance(p));advise(p);hand=null;stage.releasePointerCapture(e.pointerId);return;
+ }
  if(p?.core&&p.zone===zone&&!finished&&currentLayer(pieces,zone)===0){
-  ward.toast('先清外层 · 还剩 '+here().length+' 组');recommend();
+  ward.toast(guided()?'先清外层 · 还剩 '+here().length+' 组':'被挡住了');recommend();
   hand=null;stage.releasePointerCapture(e.pointerId);return;
  }
  if(p&&p.zone===zone&&!finished)grab(p,false,e);
@@ -592,7 +651,7 @@ function onUp(e){
   if(e.type==='pointerup')measure(e);
 
   const age=max(0,(e.timeStamp-hand.downAt)/1000);
-  const tap=$('#assist').checked&&a.gesture.travel<14&&e.timeStamp-hand.downAt<290;
+  const tap=guided()&&$('#assist').checked&&a.gesture.travel<14&&e.timeStamp-hand.downAt<290;
   if(e.type!=='pointerup'){retract(a)}
   else if(trouble()&&!a.done){safeRelease(a)}
   else if(strain(a,age)){/* The overloaded tool was already retracted. */}
@@ -652,9 +711,26 @@ function loosen(a){
  world.strand.visible=false;active=null;dirty=true;
  target={x:p.x+43,y:p.y-20};
  audio.tone(195,319,.116,.16,0,p.x);sparkle(p.x,p.y,5);
- feedback(a,judge(a,ward.profile.levels[a.tool]),'已松动');
+ feedback(a,judge(a,gear(a.tool)),'已松动');
  if(finished)return;
  if(watch)nextAt=time+.45;else advise(p);
+}
+function excavate(a){
+ const p=a.p,h=a.cut,wide=!!gear(a.tool);
+ const amount=cut(p,h,a.r.amount,wide);
+ removeMass(a,amount);
+ resetPose(p);world.dirtyLight=true;active=null;world.strand.visible=false;target={...seat};dirty=true;
+ const left=p.anchors?.filter(j=>!j.open).length;
+ progress();audio.pop(a.tool,h.x,p.honey?'amber':p.kind);
+ crumbs(h.x,h.y,h.joint?4:wide?17:10);
+ const note=p.loose?'已松动':h.joint?'接缝剩 '+left+' 处':'剩余 '+Math.ceil(p.remaining*100)+'%';
+ feedback(a,judge(a,gear(a.tool)),note);
+ if(!finished){if(watch)nextAt=time+.35;else advise(p)}
+}
+function crumbs(x,y,n){
+ if(slow)return;
+ for(let i=0;i<n;i++)particles.push({x,y,vx:(random()-.5)*197,vy:random()*120-110,r:6+random()*12,age:0,
+  life:.55+random()*.45,spin:random()*4,crumb:true,col:['#dd842f','#ad5724','#ffcb66'][i%3]});
 }
 function detach(a){
  const p=a.p;a.flying=true;world.strand.visible=false;
@@ -667,15 +743,29 @@ function detach(a){
  if(hypot(a.ex-p.x,a.ey-p.y)<91){a.ex=min(maxX,169);a.ey=-87}
  sparkle(p.x,p.y,slow?3:11);
  audio.pop(a.tool,p.x,p.kind);
+ if(p.intact){
+  sparkle(p.x,p.y,slow?6:29,true);audio.peel(p.x);
+ }else if(p.mode==='brittle'&&p.kind==='flake')crumbs(p.x,p.y,20);
  if(hand?.touch&&navigator.vibrate&&!slow)navigator.vibrate(12);
 }
 function collect(a){
  if(a.p.gone||finished)return;
  removeMass(a,a.p.remaining);setSpent(a.p,true);active=null;count++;
- if(a.p.core)world.frame(zone,lookX,lookY);
+ if(a.p.intact&&!a.bot&&!ward.visit.automated)ward.visit.intact++;
+ if(!a.bot&&!a.gate&&gear(a.tool)&&!a.p.core&&!a.p.stratum&&a.tool!==1){
+  const kinds=a.tool===2?['wet','grit']:['lint','amber'];
+  if(kinds.includes(a.p.kind)){
+   const nearby=here().filter(q=>kinds.includes(q.kind)&&!q.fragile&&hypot(q.x-a.p.x,q.y-a.p.y)<(a.tool===2?138:112));
+   for(const q of nearby.slice(0,a.tool===2?2:1)){
+    sparkle(q.x,q.y,7);audio.pop(a.tool,q.x,q.kind);
+    removeMass({...a,p:q},q.remaining);setSpent(q,true);count++;
+   }
+  }
+ }
+ if(a.p.core||a.p.stratum)world.frame(zone,lookX,lookY);
  progress();
- const reveal=a.p.core?'后层已露出':a.p.layer===0&&currentLayer(pieces,zone)===1?'硬芯已露出':'';
- feedback(a,judge(a,ward.profile.levels[a.tool]),reveal);
+ const reveal=a.p.intact&&!a.bot&&!ward.visit.automated?'完整剥离 +55':!guided()?'':a.p.core?'后层已露出':a.p.layer===0&&currentLayer(pieces,zone)===1?'硬芯已露出':'';
+ feedback(a,judge(a,gear(a.tool)),reveal);
  if(finished)return;
  if(count===pieces.length){
   closeVisit();
@@ -733,7 +823,11 @@ function stepGrab(dt){
   const f=clamp(a.progress),ease=smooth((a.age-.035)/.18);
   const jig=sin(a.age*28)*f*(1-f)*6;
   grip=ease;
-  if(act==='pressure'||act==='blocked'){
+  if(a.cut){
+   x=p.x;y=p.y;offX=a.cut.x-x+(act==='lift'?sin(f*PI)*4:cos(a.ang)*24*f);
+   offY=a.cut.y-y-(act==='lift'?f*28:f*12);
+   grip=.3+.7*f;
+  }else if(act==='pressure'||act==='blocked'){
    const u=smooth((f-.48)/.52);
    a.ang=-.58;x+=48*u;y-=35*u;turn=.14*f;lift=42*u;
    size=1-.06*sin(PI*f);offY=3;grip=.3+f*.7;
@@ -762,21 +856,22 @@ function stepGrab(dt){
    if(p.kind==='amber')world.pull(p,x,y,f);
   }
   const chip=act!=='rock'&&a.r.amount+1e-6<p.remaining;
-  if(chip){
+  if(chip&&!a.cut){
    x=mix(p.x,x,.19);y=mix(p.y,y,.19);lift*=.24;turn*=.52;size=1-.17*f;
   }
   a.x=x;a.y=y;a.size=size;a.turn=turn;deform(p,chip?f*.32:f,0,s.dx<0?-1:1);
   if(time>a.rumble&&a.progress>.026){
-   audio.rub(k,x,p.kind);a.rumble=time+.08+random()*.068;
+   audio.rub(k,x+offX,p.honey?'amber':p.kind,clamp((s.path-(a.lastPath||0))/45,.18,1.4));a.lastPath=s.path;a.rumble=time+.08+random()*.068;
   }
   if(a.progress>=.984&&a.age>.205&&(a.assist||a.done)){
    if(!a.committed&&!a.bot&&!a.assist&&strain(a,max(.2,held)))return 0;
+   if(a.cut){excavate(a);return 0}
    if(act==='rock'){loosen(a);return 0}
    if(chip){partial(a,a.r.amount);return 0}
    detach(a);
   }
  }else{
-  a.flight+=dt/(k===2?.38:watch?1.1:.82);
+  a.flight+=dt/(p.intact&&!slow?1.58:k===2?.38:watch?1.1:.82);
   const f=clamp(a.flight),u=1-(1-f)**2;
   lift=43+u*108;
   if(k===2){
@@ -807,7 +902,7 @@ function overlays(dt){
  if(active&&!active.flying&&motion.phase!=='moving'){
   const a=active,k=a.tool;
   if(a.progress>.03&&!watch&&!a.assist&&!a.gate){
-   ctx.beginPath();ctx.arc(a.p.x,a.p.y,max(a.p.px,a.p.py)+10,-PI/2,PI*2*a.progress-PI/2);
+   ctx.beginPath();ctx.arc(a.cut?.x??a.p.x,a.cut?.y??a.p.y,a.cut?24:max(a.p.px,a.p.py)+10,-PI/2,PI*2*a.progress-PI/2);
    ctx.strokeStyle='#fff7d5';ctx.lineWidth=3.2;ctx.lineCap='round';ctx.stroke();
   }
   if(k===2&&a.x!=null&&!a.r.blocked)for(let i=0;i<8;i++){
@@ -815,11 +910,15 @@ function overlays(dt){
    ctx.globalAlpha=sin(PI*f);star(a.x+dist*cos(angle),a.y+dist*sin(angle),3.6,0,'#ffedab');
   }
  }
- const guide=highlight&&!highlight.gone?highlight:mark;
+ const guide=!guided()?null:levelId===0?mark:highlight&&!highlight.gone?highlight:mark;
  if(!active&&guide&&!watch&&!guide.gone&&!finished&&!journey&&guide.zone===zone&&!hand?.view){
   const p=guide;
   ctx.save();
   ctx.globalAlpha=slow?.85:.72+.2*sin(time*3.8);
+  if(p.core&&!p.loose&&p.anchors){
+   const b=screenJoints(p,world.camera).find(b=>!b.j.open);
+   if(b){ctx.beginPath();ctx.arc(b.x,b.y,20,0,PI*2);ctx.strokeStyle='#fff6ce';ctx.lineWidth=2;ctx.stroke()}
+  }
   const ringX=p.core?p.px*.67:min(78,p.px)+8,ringY=p.core?p.py*.68:min(60,p.py)+9;
   ctx.beginPath();ctx.ellipse(p.x,p.y,ringX,ringY,p.a,0,PI*2);
   ctx.lineWidth=2;ctx.strokeStyle=rule(p).tool===tool?'#fffce6':'#ffe69a';
@@ -842,7 +941,11 @@ function overlays(dt){
  particles=particles.filter(p=>{
   p.age+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=dt*146;p.vx*=Math.exp(-dt*2.2);
   const t=clamp(p.age/p.life);ctx.globalAlpha=1-t*t;
-  if(p.star)star(p.x,p.y,p.r*(1-t*.7),p.spin+t*1.7,p.col);
+  if(p.crumb){
+   p.vy+=390*dt;
+   ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.spin+t*6);ctx.fillStyle=p.col;
+   ctx.beginPath();ctx.ellipse(0,0,p.r*(1-t)*.67,p.r*(1-t)*.41,0,0,PI*2);ctx.fill();ctx.restore();
+  }else if(p.star)star(p.x,p.y,p.r*(1-t*.7),p.spin+t*1.7,p.col);
   else {ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(p.x,p.y,p.r*(1-t)*.54,0,PI*2);ctx.fill()}
   return t<1;
  });
@@ -869,6 +972,14 @@ function loop(ts){
   ward.showBill();
  }
  scheduleWatch();wobble(clamp(raw,0,.55));
+ if(!finished&&!active&&!journey&&!watch&&!slow&&time>stillUntil&&!trouble()&&here().some(p=>p.drift)){
+  driftTime+=dt;
+  for(const p of here())if(p.drift){
+   project(p,world.camera);
+   const pos=drift(p,driftTime);p.x=pos.x;p.y=pos.y;
+   world.pose(p,p.x,p.y,0,1,pos.turn);dirty=true;
+  }
+ }
  let grip=active?stepGrab(dt):0;
  if(!hand&&!active&&!watch&&time-lastPointer>1.8){target={...seat};highlight=null}
  const before={...tipPose};
@@ -882,7 +993,7 @@ function loop(ts){
  if(should){
   const breath=animated?sin(time*1.6):0;
   world.setTool(tool,t.x+swap*59,t.y+swap*45+breath*2.4,t.angle+breath*.008,t.close,
-   !finished&&!journey&&!hand?.view&&zone===unlocked,active);
+   !finished&&!journey&&!hand?.view&&zone===unlocked,active,gear(tool));
   world.draw();dirty=false;lastRender=ts;
  }
  overlays(dt);
@@ -925,6 +1036,10 @@ async function init(){
  }
  newRound(false,false,!!resume);swap=0;ready=true;
  if(resume){world.draw();ward.showBill()}
+ else if(ward.profile.refund&&!ward.profile.refundSeen){
+  ward.toast('升级已退回 '+ward.profile.refund+' 星币','good');
+  ward.profile.refundSeen=true;ward.store();
+ }
  stage.addEventListener('pointerdown',onDown);stage.addEventListener('pointermove',onMove);
  stage.addEventListener('pointerup',onUp);stage.addEventListener('pointercancel',onUp);
  stage.addEventListener('lostpointercapture',onUp);

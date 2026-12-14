@@ -7,6 +7,7 @@ function dump(g,s,path){
  execFileSync('convert',['-size',w+'x'+h,'-depth','8','RGBA:-','-resize','50%',path],{input:rgb});
 }
 for(let i=0;i<=2;i++){
+ const special=buildTool(i,true);special.scale.set(.42,1.2,1.2);special.rotation.z=.50;dump(special,2,'dist/special'+i+'.webp');
  const tool=buildTool(i);
  dump(tool,2,'/tmp/t'+i+'.png');
  tool.scale.set(.42,1.2,1.2);tool.rotation.z=.50;

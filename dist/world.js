@@ -27,7 +27,7 @@ export class World{
    this.fallback=new Software(this.canvas);
   }
   this.strand=buildStrand();this.scene.add(this.strand);this.strand.visible=false;
-  this.tools=[0,1,2].map(i=>buildTool(i));
+  this.tools=Array.from({length:6},(_,i)=>buildTool(i%3,i>=3));
   this.tools.forEach(t=>this.scene.add(t));
   this.pieces=[];this.dirtyLight=true;
  }
@@ -74,7 +74,7 @@ export class World{
    project(p,this.camera);
    const dist=p.s-this.depth;
    // Only reveal the next bend as the lens approaches it.
-   p.group.visible=dist<360&&(p.layer!==2||currentLayer(this.pieces,p.zone)===2);
+   p.group.visible=dist<360&&(p.stratum?currentLayer(this.pieces,p.zone)===p.layer:p.layer!==2||currentLayer(this.pieces,p.zone)===2);
    const dim=1-.65*easing((dist-250)/110);
    for(const m of p.group.children){
     m.material.color.setScalar(dim**2.13);m.userData.dim=dim;
@@ -159,14 +159,16 @@ export class World{
   if(direct?.zone===zone)return direct;
   return best||direct||behind;
  }
- setTool(id,x,y,angle,grip,visible=true,held=null){
-  this.tools.forEach((m,i)=>m.visible=visible&&i===id);
+ setTool(id,x,y,angle,grip,visible=true,held=null,pro=false){
+  const index=id+(pro?3:0);
+  this.tools.forEach((m,i)=>m.visible=visible&&i===index);
   if(!visible)return;
-  const t=this.tools[id],cam=this.camera;
+  const t=this.tools[index],cam=this.camera;
   const point=held?.p.group.position;
   let z=point? -point.clone().applyMatrix4(cam.matrixWorldInverse).z:101;
   if(held&&!held.flying&&id!==1)z-=min(19,z*.18);
   if(held&&id===1)z+=8;
+  if(held?.cut)z-=held.p.core?58:29;
   const d=max(22,z),q=d/(cam.projectionMatrix.elements[5]*HALF);
   const ofs=id===1?12:id===0?4:0;
   t.position.copy(atScreen(cam,x-ofs*cos(angle),y-ofs*sin(angle),d));

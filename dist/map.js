@@ -9,27 +9,27 @@ export function createMap(profile,audio){
  const tabs=chapters.map(([name],chapter)=>{
   const button=document.createElement('button');
   button.innerHTML='<span>'+num(chapter+1)+'</span>'+name;
-  button.onclick=()=>{audio.click();id=Math.min(chapter*3+2,Math.max(chapter*3,frontier(profile)));draw()};
+  button.onclick=()=>{audio.click();id=Math.min(chapter*5+4,Math.max(chapter*5,frontier(profile)));draw()};
   nav.append(button);return button;
  });
  function draw(){
   const l=levels[id],ch=l.chapter,guest=people[l.patient],available=playable(profile,id);
   const total=cleared(profile),score=starCount(profile);
   map.dataset.palette=ch;
-  $('#trailTitle').textContent=total===levels.length?(score===36?'全星达成':'全关通关'):'已通关 '+total+' / '+levels.length;
+  $('#trailTitle').textContent=total===levels.length?(score===levels.length*3?'全星达成':'全关通关'):'已通关 '+total+' / '+levels.length;
   $('#trailStars').textContent='★ '+score+' / '+levels.length*3;
   $('#trailFill').style.width=total/levels.length*100+'%';
   tabs.forEach((b,k)=>b.setAttribute('aria-pressed',ch===k));
   list.replaceChildren();
-  for(const stage of levels.slice(ch*3,ch*3+3)){
+  for(const stage of levels.slice(ch*5,ch*5+5)){
    const k=stage.id,locked=!playable(profile,k),b=document.createElement('button'),n=profile.medals[k];
    b.dataset.state=n?'done':locked?'locked':'open';
    b.setAttribute('aria-pressed',id===k);
    b.setAttribute('aria-label','第 '+(k+1)+' 关 '+stage.name+'，'+(locked?'锁定':n?n+' 星':'可挑战'));
    b.innerHTML='<strong>'+num(k+1)+'</strong><img alt="" src="./'+stage.picture+'.webp"><span class="stageName">'+stage.name+
-    '<small>'+people[stage.patient].name+' · '+stage.count+' 组</small></span>'+
+    '<small>'+(stage.boss?'首领 · ':'')+people[stage.patient].name+' · '+stage.count+' 组</small></span>'+
     (locked?'<svg><use href="#lock"/></svg>':n?stars(n):'<b>挑战</b>');
-   b.onclick=()=>{audio.click();id=k;draw();list.children[k%3].focus({preventScroll:true})};
+   b.onclick=()=>{audio.click();id=k;draw();list.children[k%5].focus({preventScroll:true})};
    list.append(b);
   }
   $('#levelTask').textContent=goal(l);

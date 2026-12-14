@@ -86,3 +86,26 @@
  #picker #caseNote,#picker #begin{margin-top:8px}
 }
 @media(min-aspect-ratio:1/1) and (max-width:950px){#goalPanel{padding:.7em;font-size:.84rem}}
+
+#stock aside{display:grid;gap:5px}
+#stock button[data-use]:enabled{background:#d4f8eb;color:#276e69;border-color:#83cfbd}
+.tool.specialTool{border-color:#ffd575}
+.tool.suggest:not([aria-pressed=true]){box-shadow:0 0 0 4px #ffda64,0 6px 0 #bb91e1}
+#tip{max-width:94vw;white-space:normal;text-align:center}
+#tip svg{flex:none}
+#soundDesk{width:min(94vw,440px)}
+#songs{display:grid;gap:6px;margin:20px 0 12px}
+#songs button,#playback button{background:#f0e7fa;border-radius:16px;padding:.8em .7em;color:#70538e;gap:10px}
+#songs button span{flex:1;text-align:left}
+#songs small{font-size:.82em;margin:0;color:inherit}
+#songs b{opacity:.65;font:700 .88em system-ui}
+#playback{display:flex;justify-content:space-between;gap:5px;margin-bottom:18px}
+#playback button{flex:1;font-size:.9em;padding:.8em .2em}
+#songs [aria-pressed=true],#playback [aria-pressed=true]{background:#9565d6;color:white}
+#soundDesk .options{display:flex;align-items:center;gap:.6rem;margin:10px auto;font-size:.95rem}
+#soundDesk input{accent-color:#9565d6;min-width:0;flex:1}
+#soundDesk output{min-width:3em}
+#soundDesk .cta{margin-top:18px}
+#stops{gap:5px}
+#stops button{min-height:49px;padding-block:3px}
+#stops button img{height:36px}

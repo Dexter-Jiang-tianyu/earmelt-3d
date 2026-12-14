@@ -29,22 +29,34 @@ export function rule(p,t,level=0){
  const short=p.core?(p.loose?'松动硬芯':'嵌顿硬芯'):p.sealed&&!p.loose?'嵌顿硬栓':
   p.fragile?({amber:'黏连块',flake:'贴壁薄片',lint:'缠结棉絮',wet:'敏感湿块'})[p.kind]:base.short;
  const block=(label,hint)=>({...base,short,tool:t,action:'blocked',blocked:true,optimal:false,passes:1,amount:0,loss:0,label,hint});
+ if((p.core||p.big&&p.kind==='plug')&&!p.loose){
+  if(t===2)return block('吸不动','硬芯需要分块或沿边缘松动');
+  const resistance=Math.max(.78,Math.min(1.36,Math.cbrt((p.rx*p.ry*p.depth)/(p.core?440000:145000))||1));
+  const power=(p.core?(p.honey?.145:.116):.182)*(t===1?1.25:1)*(level?1.72:1)*(p.soft?1.65:1)/resistance;
+  return {...base,short,tool:t,action:t===1?'lift':'pull',carve:true,amount:power,optimal:true,loss:0,
+   label:t===1?'分挖':'分夹',passes:Math.ceil((p.remaining-.22)/power),
+   hint:t===1?'刮金缝整取或分挖':'向外分夹',duration:1.08};
+ }
  if(p.sealed){
   if(!p.loose&&t===2)return block('吸不动','先用耳勺左右晃松');
   if(!p.loose&&t===0)return block('勿强拉','先用耳勺左右晃松');
   if(p.core&&p.loose&&t!==0)return block(t===2?'吸不动':'勿硬撬','换镊子，绿区松手');
  }
  if(p.fragile&&t===2&&p.kind!=='wet')return block('吸不动','换'+tools[base.tool]+'，绿区松手');
- const timed=p.core&&p.loose||p.fragile;
+ const timed=p.core&&p.loose||p.fragile&&!p.soft;
  if(timed){
   return {...base,short,tool:t,action:'pressure',amount:1,hold:0,optimal:t===base.tool,
    loss:t===base.tool?0:3,label:t===base.tool?'控力':'费力',passes:1,hint:'按住至绿区松手',duration:1.65};
  }
  const [action,power,cost,seconds]=ways[p.loose?'loose':p.kind][t];
  const left=p.remaining??1,optimal=t===base.tool;
- const bulk=Math.min(1.3,Math.max(.79,Math.sqrt((p.w??p.rx??36)*(p.h??p.ry??30)/1140)));
- const amount=power===1?1:power*(1+level*.2)/(p.big&&!p.loose&&t===0?1.35:1);
- const hold=action==='hold'?Math.max(.42,seconds*left*bulk/(1+level*.24)):0;
+ const bulk=Math.min(1.65,Math.max(.66,Math.sqrt((p.w??p.rx??36)*(p.h??p.ry??30)/1140)));
+ const volume=(p.w??p.rx??0)*(p.h??p.ry??0)*(p.depth??0);
+ const thick=!p.loose&&p.mode!=='lesson'&&['amber','flake','lint'].includes(p.kind);
+ const workload=thick?Math.max(1,Math.min(4,Math.ceil(volume/27200)),p.mode==='elastic'&&p.kind==='amber'?2:1,
+  p.mode==='knots'&&p.kind==='lint'?2:1):1;
+ const amount=action==='hold'||action==='rock'?power:power*(level?1.7:1)*(p.soft?1.7:1)/workload;
+ const hold=action==='hold'?Math.max(.42,seconds*left*bulk*workload/(1+level*.5)):0;
  const loss=cost?Math.max(1,cost-level):0;
  const label=loss>1?'费力':optimal?'推荐':loss?'稍重':action==='hold'?'慢吸':'轻柔';
  const hint=action==='hold'?(hold>1.4?'按住慢吸':'按住吸取')+' '+hold.toFixed(1)+'秒':actions[action];
