@@ -4,7 +4,18 @@
 
 本作是一款虚构的解压游戏，仅供娱乐，请勿模仿。支持鼠标、触屏和 WebGL，提供软件渲染回退。所有运行资源均随项目提供。
 
-## 《深夜采耳屋》单关试玩
+## 《采耳时光》V9 单关试玩
+
+[弯道里的硬块](https://dexter-jiang-tianyu.github.io/earmelt-3d/dist/close/) · [原版 20 关](https://dexter-jiang-tianyu.github.io/earmelt-3d/)
+
+本地启动后打开 [耳镜近景](http://localhost:8080/close/)。本关采用操作者视角，环境声保持稳定。每块材料都有自己的附着位置、厚度和形状，硬块盖住的部分会随着清洁逐渐显露。
+
+- 拖动空白处转动视角，轻点空白处回正。拖动耳勺分次取块，镊子适合轻拉薄片，吸管可沿下侧收走细屑。键盘用数字 1 至 3、方向键和空格操作。
+- 收集盘显示实际取出的碎块和颗粒数量。清空、舒适度达到 90、完整取出至少两块，各得一颗星。清洁结束后可按住耳镜查看原貌，自主选择是否回放。
+- 新关卡与 V7 存档和 V8 试玩相互独立，回放保存在本页内存。切换到下一局会更换布局。附着和受力使用简化的游戏模型。
+- 新增代码在 dist/close/。可用 node --test art/close.test.mjs 验证本关。修改文案后运行 sh art/visit-font.sh 更新字体子集。
+
+## 《深夜采耳屋》V8 单关试玩
 
 [进入「堵了十年的耳朵」](https://dexter-jiang-tianyu.github.io/earmelt-3d/dist/ten/) · [原版 20 关](https://dexter-jiang-tianyu.github.io/earmelt-3d/)
 
