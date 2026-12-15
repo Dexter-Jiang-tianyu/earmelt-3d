@@ -4,6 +4,18 @@
 
 本作是一款虚构的解压游戏，仅供娱乐，请勿模仿。支持鼠标、触屏和 WebGL，提供软件渲染回退。所有运行资源均随项目提供。
 
+## 《采耳时光》V10 耳道形态试玩
+
+[环壁薄片](https://dexter-jiang-tianyu.github.io/earmelt-3d/dist/layers/?case=ring) · [近全堵硬栓](https://dexter-jiang-tianyu.github.io/earmelt-3d/dist/layers/?case=plug)
+
+两种布局可以在耳镜上方切换。清洁后按住耳镜查看开局，对比清洁前后。点击「再来一次」可更换同类样本。V10 与原版 20 关及以前的试玩相互独立，不读写存档。
+
+- 环壁薄片沿弯曲耳壁延伸一整圈。相邻薄片共享不规则的边界，每局分为 7 至 9 片。拖动镊子时，卷曲从夹住的地方传向周围。用力太快会扯断，余下的部分继续附着。
+- 近全堵硬栓采用一整块不规则体积，初始约占归一化截面的 88%。耳勺沿划动路径逐层挖出凹槽，可以打通孔洞。贴壁部分保留得越多，整块带出需要的开挖量越大。脱离主体但仍有支撑的部分可分别取走。
+- 吸管可以收走底部细屑。清空、舒适度达到 90、完成布局目标各得一星。薄片关的目标是完整取出两片，硬栓关的目标是最后一块保留至少 30% 的初始量。
+- [普通干性耵聍的形态](https://pmc.ncbi.nlm.nih.gov/articles/PMC4923566/)、[环周角质堆积的描述](https://pmc.ncbi.nlm.nih.gov/articles/PMC5581757/)及[临床指南图 2 的耳镜样本](https://www.rcot.org/2021/pdf/Clinical%20Practice%20Guideline-%20Cerumen%20Impaction.pdf#page=3)仅用作造型参考。普通干性耵聍也可以是小片。游戏没有使用临床照片，覆盖比例、切削和受力均为简化的游戏设定。
+- 本地启动后打开 [V10](http://localhost:8080/layers/)。运行 `node --test art/layers.test.mjs` 检验几何和交互，运行 `sh art/layers-font.sh` 更新字库。
+
 ## 《采耳时光》V9 单关试玩
 
 [弯道里的硬块](https://dexter-jiang-tianyu.github.io/earmelt-3d/dist/close/) · [原版 20 关](https://dexter-jiang-tianyu.github.io/earmelt-3d/)

@@ -1,0 +1,20 @@
+@font-face{font-family:Layers;src:url('./layers.woff') format('woff');font-weight:500 1000;font-display:swap}
+:root{font-family:"Trebuchet MS",Layers,Visit,Night,"PingFang SC",sans-serif}
+.selector{display:flex;justify-self:center;gap:3px;background:#1a19436e;box-shadow:inset 0 2px 4px #1313386e,0 1px 1px #f2eaff55;padding:4px;border-radius:2em;font-size:clamp(16px,1.32vw,21px);color:#e5e4ff}
+.selector button{padding:.4em 1.1em .43em;border-radius:2em;letter-spacing:.04em;white-space:nowrap;pointer-events:auto}
+.selector button[aria-pressed=true]{color:#563348;background:linear-gradient(#fff2c3,#ffcd7d);box-shadow:inset 0 2px 2px #ffffefbc,0 2px 4px #1a103b80}
+.selector button[aria-pressed=false]:hover{background:#ffffff12}
+@media(max-height:760px),(max-width:850px),(max-aspect-ratio:1/1){
+ .selector{font-size:14px;padding:3px}
+ .selector button{padding:.32em 1em .38em}
+}
+@media(max-height:500px){
+ .selector{font-size:12px;flex-direction:column;gap:0;border-radius:16px}
+ .selector button{padding:.28em .72em}
+ .case{gap:5px;top:18%}
+ .meter{max-width:24vw}
+}
+@media(max-height:355px){
+ .selector{font-size:11px}
+ .case{top:16%;gap:4px}
+}
